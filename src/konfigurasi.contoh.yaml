@@ -1,0 +1,20 @@
+# Contoh konfigurasi pelatihan & pra-pemrosesan (Bagian 5.3.2 & 17.1)
+# Salin ke src/konfigurasi.yaml dan isi sesuai tugas pemodelan (P1/P2/P3).
+
+tugas: ""           # P1 | P2 | P3 (menunggu penetapan dosen)
+dataset: ""         # D1 | D2 | D3
+seed: 20262027
+
+data:
+  direktori_mentah: "data/raw"
+  berkas_checksum: "data/checksums.sha256"
+
+praproses:
+  # Isi parameter pra-pemrosesan sesuai dataset yang ditugaskan
+  skala: "standard"
+
+anggaran_memori:
+  # Batas rancangan ditetapkan sebelum pelatihan selesai (Bagian 7.3.1)
+  bobot_maks_byte: 0
+  penyangga_kerja_maks_byte: 0
+  waktu_inferensi_maks_ms: 0.0
