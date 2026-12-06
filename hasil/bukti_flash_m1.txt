@@ -1,0 +1,14 @@
+Bukti flash program minimal M1 (dicatat 2026-12-05T17:03Z UTC)
+Perintah: espflash flash --port COM4 --partition-table partisi.csv target/xtensa-esp32s3-none-elf/release/iot5-edge
+
+Chip type:         esp32s3 (revision v0.2)
+Crystal frequency: 40 MHz
+Flash size:        16MB
+Features:          WiFi, BLE, Embedded Flash
+MAC address:       dc:b4:d9:07:24:20
+App/part. size:    87,248/3,145,728 bytes, 2.77%
+Flashing has completed!
+
+Keluaran serial setelah boot (115200 baud, COM4):
+[M1] Detak hidup #4
+[M1] Detak hidup #5
