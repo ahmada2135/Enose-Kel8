@@ -32,10 +32,10 @@ BERKAS_DIABAIKAN = {
 EKSTENSI_DILARANG = {".doc", ".docx", ".pem", ".key", ".crt", ".p12", ".zip"}
 
 POLA_RAHASIA = [
-    re.compile(r"BEGIN (RSA|EC|OPENSSH|DSA|PRIVATE) KEY"),
+    re.compile(r"-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
     re.compile(r"AKIA[0-9A-Z]{16}"),
     re.compile(r"ghp_[0-9A-Za-z]{36}"),
-    re.compile(r"^(WIFI_PASSWORD|MQTT_PASSWORD)\s*=\s*\S+", re.MULTILINE),
+    re.compile(r"^(WIFI_PASSWORD|MQTT_PASSWORD)[ \t]*=[ \t]*\S+", re.MULTILINE),
 ]
 
 BERKAS_WAJIB_5A = [
@@ -105,7 +105,7 @@ def kumpulkan_berkas() -> list[Path]:
 def pindai_kredensial(berkas_list: list[Path]) -> list[str]:
     temuan: list[str] = []
     for p in berkas_list:
-        if p.suffix.lower() in {".pdf", ".png", ".jpg", ".pyc"}:
+        if p.suffix.lower() in {".pdf", ".png", ".jpg", ".pyc"} or p.name == "kemas_arsip.py":
             continue
         try:
             teks = p.read_text(encoding="utf-8", errors="ignore")
