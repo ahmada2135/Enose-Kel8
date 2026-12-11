@@ -21,14 +21,18 @@ cargo +esp build --release
 espflash flash --partition-table partisi.csv --monitor target/xtensa-esp32s3-none-elf/release/iot5-edge
 ```
 
-### Laporan LaTeX
-> Status: Belum dijalankan (`pdflatex` dan `bibtex` belum terpasang di lingkungan saat ini).
+### Laporan LaTeX (MiKTeX 25.12 — Terverifikasi 0 Error, 0 Undefined Citation/Ref)
 ```powershell
 cd dok
 pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 bibtex laporan
 pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
+```
+
+### Audit & Pengemasan Arsip Penyerahan (Lampiran F.1–F.3)
+```powershell
+.\.venv\Scripts\python.exe tools/kemas_arsip.py --milestone 8
 ```
 
 ## 3. Daftar Versi Alat dan Perangkat Keras
@@ -39,7 +43,7 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **espflash:** `4.5.0`
 - **Python:** `3.12.10`
 - **gnuplot:** `6.0 patchlevel 4`
-- **Distribusi TeX:** Belum terpasang
+- **Distribusi TeX:** MiKTeX 25.12 (`MiKTeX-pdfTeX 4.23`, `BibTeX 0.99e`)
 
 ## 4. Peta Berkas Keluaran ke Angka di Laporan
 | Tabel / Gambar / Angka di Laporan | Berkas Sumber Data | Skrip Pembangkit |
@@ -53,16 +57,12 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 | Gambar 4 (`ota_timeline.pdf`) | `hasil/ota_status_T-OTA-01..07.log`, `dok/dat/ota_timeline.dat` | `tools/tangkap_uji_m5_m6.py`, `dok/gnuplot/ota_timeline.gp` |
 
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
-- Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2).
-- Pemasangan distribusi TeX (`pdflatex`/`bibtex`) untuk kompilasi laporan LaTeX.
-- Pelatihan model D2 (`manifes_uji.json`, Leave-One-Batch-Out arah maju) — M3.
-- Ekspor bobot ke `firmware/src/model.rs`, uji ≥100 vektor acuan & waktu inferensi di ESP32-S3 — M4.
-- Klien MQTT, mode `replay`, klien OTA (10 keadaan + *rollback*) — M5 & M6.
+- Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2) dan uji integrasi ujung ke ujung I1–I6 + Berita Acara Integrasi.
+- Pengisian nama & NRP anggota kelompok pada `README.md` dan `dok/laporan.tex`.
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Kompilasi akhir `pdflatex` + `bibtex` (menunggu pemasangan distribusi TeX di lingkungan lokal).
-- Uji integrasi broker MQTT dan OTA ujung ke ujung bersama pasangan Kelas 5C (menunggu alamat broker dari 5C).
+- Uji integrasi broker MQTT dan kampanye OTA ujung ke ujung bersama pasangan Kelas 5C (menunggu alamat broker dari 5C).
 
 ## 7. Pernyataan Kredensial
 Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal yang diabaikan oleh `.gitignore`.

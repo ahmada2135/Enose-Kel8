@@ -34,7 +34,8 @@ dok/*.fls
 dok/*.fdb_latexmk
 dok/*.synctex.gz
 
-# OS / Editor
+# OS / Editor / Arsip penyerahan terkemas
 .DS_Store
 Thumbs.db
 .vscode/
+IoT5_*.zip

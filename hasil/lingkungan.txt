@@ -12,3 +12,4 @@ PyYAML==6.0.4
 scikit-learn==1.10.0
 scipy==1.18.1
 threadpoolctl==3.8.0
+TeX: MiKTeX 25.12 (MiKTeX-pdfTeX 4.23, BibTeX 0.99e)

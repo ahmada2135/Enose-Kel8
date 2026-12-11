@@ -115,7 +115,7 @@ Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
 \begin{enumerate}[leftmargin=*]
   \item \textbf{Mode \texttt{live} tidak dijalankan} karena penugasan tidak menggunakan larik sensor gas dan ADC eksternal. Seluruh angka kinerja pada mode \texttt{replay} hanya membuktikan kesetaraan inferensi model Python di ESP32-S3, bukan akurasi pengenalan gas nyata di ruangan.
   \item \textbf{Integrasi broker MQTT \& server OTA dengan Kelas 5C} belum dilaksanakan karena alamat broker dan pasangan kelompok 5C belum tersedia saat draf ini disusun.
-  \item \textbf{[PERLU VERIFIKASI]:} kompilasi akhir \texttt{pdflatex} (menunggu pemasangan distribusi \TeX{} di lingkungan lokal); serta penulisan flash partisi A/B OTA ujung ke ujung melalui broker Kelas 5C.
+  \item \textbf{[PERLU VERIFIKASI]:} uji integrasi broker MQTT dan kampanye OTA ujung ke ujung (termasuk \textit{reboot} \textit{watchdog} melalui broker nyata) bersama pasangan Kelas 5C, karena alamat broker Kelas 5C belum tersedia saat laporan ini disusun.
 \end{enumerate}
 
 \section{Pernyataan Integritas}
