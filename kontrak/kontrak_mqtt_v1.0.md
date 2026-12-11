@@ -2,7 +2,7 @@
 
 - **Versi Kontrak:** `1.0`
 - **Status:** Draf siap dibekukan pada Milestone M2 bersama pasangan Kelas 5C
-- **Kelas 5A:** Kelompok 2 (Tugas P2 — Dataset D2: Klasifikasi 6 Gas, Mode `replay`)
+- **Kelas 5A:** Kelompok 8 (Tugas P2 — Dataset D2: Klasifikasi 6 Gas, Mode `replay`)
 - **Kelas 5C:** [ISI NOMOR KELOMPOK PASANGAN 5C]
 - **Rujukan:** Lampiran A Dokumen Penugasan Kolaboratif Teknologi IoT
 
@@ -19,8 +19,8 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 | Komponen | Nilai / Aturan | Keterangan |
 |---|---|---|
 | `iot5` | Tetap | Awalan seluruh mata kuliah. |
-| `{tenant}` | `kel02` *(sementara, konfirmasi saat M2)* | Huruf kecil, angka, tanda hubung. |
-| `{device_id}` | `g02-b01` *(sementara, konfirmasi saat M2)* | Unik per papan ESP32-S3, tidak dipakai ulang. |
+| `{tenant}` | `kel08` *(sementara, konfirmasi saat M2)* | Huruf kecil, angka, tanda hubung. |
+| `{device_id}` | `g08-b01` *(sementara, konfirmasi saat M2)* | Unik per papan ESP32-S3, tidak dipakai ulang. |
 | `{kategori}` | `telemetry`, `event`, `ota`, `state` | Tidak boleh ada kategori lain tanpa usulan tertulis. |
 
 ### Daftar Topik Lengkap
@@ -50,7 +50,7 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 | `ts_sync` | `boolean` | `false` bila jam perangkat belum tersinkronisasi (SNTP). Platform memakai waktu terima saat `false`. |
 | `uptime_ms` | `integer` | Lama perangkat hidup dalam milidetik (`>= 0`). |
 | `fw_version` | `string` | Versi firmware aktif (SemVer), mis. `"0.1.0"`. |
-| `mode` | `string` | `"replay"` atau `"live"`. Kelompok 2 menjalankan `"replay"`. |
+| `mode` | `string` | `"replay"` atau `"live"`. Kelompok 8 menjalankan `"replay"`. |
 | `synthetic` | `boolean` | `true` **hanya** untuk penerbit tiruan (`tools/penerbit_tiruan.py`) dan uji beban; `false` untuk data nyata dari papan. Platform **wajib** mengecualikan `synthetic: true` dari statistik laporan akhir. |
 
 ---
@@ -65,8 +65,8 @@ Daftar kelas tetap (indeks `0` s.d. `5`):
 ```json
 {
   "schema_version": "1.0",
-  "device_id": "g02-b01",
-  "msg_id": "g02-b01-inf-000000001",
+  "device_id": "g08-b01",
+  "msg_id": "g08-b01-inf-000000001",
   "ts": "2026-12-11T08:30:00Z",
   "ts_sync": true,
   "uptime_ms": 12500,
@@ -128,9 +128,9 @@ Medan tambahan wajib:
 
 ## 5. Keamanan dan Hak Akses (ACL)
 - Kredensial unik per perangkat; tidak pernah di-commit ke repositori.
-- Perangkat `g02-b01` hanya diizinkan:
-  - **Publish:** `iot5/kel02/g02-b01/telemetry/#`, `event/#`, `state/online`, `ota/status`, `ota/ack`.
-  - **Subscribe:** `iot5/kel02/g02-b01/ota/offer`, `iot5/kel02/g02-b01/ota/chunk`.
+- Perangkat `g08-b01` hanya diizinkan:
+  - **Publish:** `iot5/kel08/g08-b01/telemetry/#`, `event/#`, `state/online`, `ota/status`, `ota/ack`.
+  - **Subscribe:** `iot5/kel08/g08-b01/ota/offer`, `iot5/kel08/g08-b01/ota/chunk`.
 - Perangkat **dilarang** menerbitkan ke `ota/offer` dan `ota/chunk`.
 
 ---
@@ -139,4 +139,4 @@ Medan tambahan wajib:
 
 | Versi | Tanggal | Disetujui oleh | Perubahan |
 |---|---|---|---|
-| 1.0-draf | 2026-12-11 | 5A (Kel 2) / [menunggu 5C] | Draf awal kontrak MQTT v1.0 untuk P2 (Dataset D2, mode `replay`). |
+| 1.0-draf | 2026-12-11 | 5A (Kel 8) / [menunggu 5C] | Draf awal kontrak MQTT v1.0 untuk P2 (Dataset D2, mode `replay`). |

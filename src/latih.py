@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Skrip pelatihan dan validasi silang bersarang arah maju (Bagian 5 & 6)
-untuk Kelompok 2, Kelas 5A — Tugas P2 (Dataset D2: Gas Sensor Array Drift).
+untuk Kelompok 8, Kelas 5A — Tugas P2 (Dataset D2: Gas Sensor Array Drift).
 
 Protokol:
 1. Memverifikasi hash `hasil/manifes_uji.json` (dibekukan sebelum penyetelan).

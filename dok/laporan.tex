@@ -19,7 +19,7 @@
 \input{nilai}
 
 \title{Laporan Penugasan Teknologi IoT (Sisi Edge / TinyML)\\
-\large Kelas 5A -- Kelompok 2 (Tugas P2: Dataset D2 Drift, Jalur A \texttt{esp-hal})}
+\large Kelas 5A -- Kelompok 8 (Tugas P2: Dataset D2 Drift, Jalur A \texttt{esp-hal})}
 \author{Khusnul Khuluq Ahmada (NRP 2042241001)\\
 Galen Zahid Wajendra (NRP 2042241044)}
 \date{Desember 2026}
@@ -28,7 +28,7 @@ Galen Zahid Wajendra (NRP 2042241044)}
 \maketitle
 
 \section{Ringkasan}
-Kelompok 2 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas menggunakan papan ESP32-S3 (revisi v0.2, Flash 16~MB, SRAM internal 512~KB merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tugas pemodelan yang dikerjakan adalah \textbf{P2} pada himpunan data \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2) \cite{uci_d2_drift,vergara2012drift,rodriguezlujan2014calibration}.
+Kelompok 8 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas menggunakan papan ESP32-S3 (revisi v0.2, Flash 16~MB, SRAM internal 512~KB merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tugas pemodelan yang dikerjakan adalah \textbf{P2} pada himpunan data \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2) \cite{uci_d2_drift,vergara2012drift,rodriguezlujan2014calibration}.
 
 Seluruh angka pada laporan ini ditelusuri ke berkas keluaran pengujian di direktori \texttt{hasil/} melalui \texttt{dok/nilai.tex}. Tahap M1--M4 serta pengujian lokal mode \texttt{replay} dan mesin keadaan 10-\textit{state} OTA di ESP32-S3 telah lulus; integrasi broker MQTT langsung bersama pasangan Kelas 5C berstatus terbuka menunggu alamat broker dari Kelas 5C, dan mode \texttt{live} tidak dijalankan karena penugasan tidak menggunakan sensor gas dan ADC eksternal.
 
@@ -122,7 +122,7 @@ Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
 \end{enumerate}
 
 \section{Pernyataan Integritas}
-Kami anggota Kelompok 2 Kelas 5A menyatakan:
+Kami anggota Kelompok 8 Kelas 5A menyatakan:
 \begin{enumerate}[leftmargin=*]
   \item Pembagian kerja yang sebenarnya tercantum pada \texttt{README.md}.
   \item Seluruh angka kinerja pada laporan ini berasal dari pengujian yang tercatat pada direktori \texttt{hasil/} dan dibangkitkan melalui \texttt{dok/nilai.tex}.

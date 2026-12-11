@@ -11,7 +11,7 @@ Kredensial TIDAK ditulis di kode; baca dari variabel lingkungan atau argumen CLI
 Contoh uji tanpa broker:
     python tools/penerbit_tiruan.py --dry-run --jumlah 3
 Contoh kirim ke broker:
-    python tools/penerbit_tiruan.py --host localhost --port 1883 --tenant kel02 --device-id g02-b01 --jumlah 10
+    python tools/penerbit_tiruan.py --host localhost --port 1883 --tenant kel08 --device-id g08-b01 --jumlah 10
 """
 
 from __future__ import annotations
@@ -144,11 +144,11 @@ def validasi_muatan_lokal(topik: str, payload: dict, device_id: str) -> bytes:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Penerbit tiruan MQTT v1.0 (Kelas 5A, Kelompok 2, P2/D2).")
+    parser = argparse.ArgumentParser(description="Penerbit tiruan MQTT v1.0 (Kelas 5A, Kelompok 8, P2/D2).")
     parser.add_argument("--host", default=os.getenv("MQTT_BROKER_HOST", "localhost"))
     parser.add_argument("--port", type=int, default=int(os.getenv("MQTT_BROKER_PORT", "1883")))
-    parser.add_argument("--tenant", default=os.getenv("MQTT_TENANT", "kel02"))
-    parser.add_argument("--device-id", default=os.getenv("MQTT_DEVICE_ID", "g02-b01"))
+    parser.add_argument("--tenant", default=os.getenv("MQTT_TENANT", "kel08"))
+    parser.add_argument("--device-id", default=os.getenv("MQTT_DEVICE_ID", "g08-b01"))
     parser.add_argument("--username", default=os.getenv("MQTT_USERNAME", ""))
     parser.add_argument("--password", default=os.getenv("MQTT_PASSWORD", ""))
     parser.add_argument("--jumlah", type=int, default=5, help="Jumlah pesan inference yang diterbitkan.")

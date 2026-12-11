@@ -59,12 +59,12 @@ use crate::telemetri::{
 
 pub const MQTT_TENANT: &str = match option_env!("MQTT_TENANT") {
     Some(v) => v,
-    None => "kel02",
+    None => "kel08",
 };
 
 pub const MQTT_DEVICE_ID: &str = match option_env!("MQTT_DEVICE_ID") {
     Some(v) => v,
-    None => "g02-b01",
+    None => "g08-b01",
 };
 
 pub const WIFI_SSID: Option<&str> = option_env!("WIFI_SSID");
@@ -514,7 +514,7 @@ pub async fn jalankan_klien_mqtt_wifi(
     let sta_iface = Interface::station();
 
     let net_cfg = NetConfig::dhcpv4(Default::default());
-    let seed: u64 = 0x2026_2027_0002_0001;
+    let seed: u64 = 0x2026_2027_0008_0001;
     let (stack, runner): (Stack<'static>, Runner<'static, Interface>) =
         embassy_net::new(sta_iface, net_cfg, STACK_RESOURCES.init(StackResources::new()), seed);
 

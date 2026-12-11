@@ -1,5 +1,5 @@
 # Konfigurasi terpusat pelatihan, pra-pemrosesan, kuantisasi, dan anggaran memori
-# Kelompok 2, Kelas 5A — Tugas P2 (Dataset D2: Gas Sensor Array Drift)
+# Kelompok 8, Kelas 5A — Tugas P2 (Dataset D2: Gas Sensor Array Drift)
 # Tidak memuat kredensial apa pun (kredensial hanya di berkas lokal `.env`).
 
 tugas: "P2"

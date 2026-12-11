@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Skrip pemeriksa Daftar Periksa Penyerahan (Lampiran F.1–F.3) dan pengemas arsip
-sesuai struktur wajib Bagian 15.1.1: `IoT5_5A_02_M{n}.zip`.
+sesuai struktur wajib Bagian 15.1.1: `IoT5_5A_08_M{n}.zip`.
 
 Menjamin:
 - Tidak ada berkas Word (.doc/.docx), kredensial (.env, .pem, .key),
@@ -28,6 +28,7 @@ BERKAS_DIABAIKAN = {
     ".env",
     ".env.local",
     "Panduan_Penugasan_IoT_5A_5C.md",
+    "Instruksi_Pengerjaan_Kelas_5C.md",
 }
 EKSTENSI_DILARANG = {".doc", ".docx", ".pem", ".key", ".crt", ".p12", ".zip"}
 
@@ -184,7 +185,7 @@ def main() -> int:
     if args.cek_saja or hilang:
         return 1 if hilang else 0
 
-    nama_akar = f"IoT5_5A_02_M{args.milestone}"
+    nama_akar = f"IoT5_5A_08_M{args.milestone}"
     out_zip = ROOT / f"{nama_akar}.zip"
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for p in berkas:

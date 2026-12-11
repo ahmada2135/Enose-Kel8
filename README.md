@@ -4,7 +4,7 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 1. Identitas Kelompok dan Pembagian Kerja
 - **Kelas:** 5A (Edge, Embedded Rust, TinyML)
-- **Nomor Kelompok:** 2
+- **Nomor Kelompok:** 8
 - **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch)
 - **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
 - **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`)
