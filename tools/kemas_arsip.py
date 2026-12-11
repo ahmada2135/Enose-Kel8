@@ -115,9 +115,9 @@ def pindai_kredensial(berkas_list: list[Path]) -> list[str]:
             if pola.search(teks):
                 temuan.append(f"{p.relative_to(ROOT)} cocok pola {pola.pattern}")
 
-    # Pindai riwayat commit Git terhadap kunci privat (F.2)
+    # Pindai riwayat commit Git terhadap kunci privat nyata (F.2)
     proc = subprocess.run(
-        ["git", "log", "-S", "BEGIN PRIVATE KEY", "--oneline"],
+        ["git", "log", "-S", "-----BEGIN PRIVATE KEY-----", "--oneline", "--", ".", ":!tools/kemas_arsip.py"],
         cwd=ROOT,
         capture_output=True,
         text=True,
