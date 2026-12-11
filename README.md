@@ -4,8 +4,9 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 1. Identitas Kelompok dan Pembagian Kerja
 - **Kelas:** 5A (Edge, Embedded Rust, TinyML)
-- **Nomor Kelompok:** [ISI NOMOR KELOMPOK]
-- **Tugas Pemodelan:** [BELUM DITENTUKAN — P1 / P2 / P3]
+- **Nomor Kelompok:** 2
+- **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch)
+- **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
 - **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`)
 - **Anggota & Pembagian Kerja:**
   - [ISI NAMA & NRP] — [ISI PERAN SEBENARNYA]
@@ -41,10 +42,12 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 *(Akan diisi seiring penyelesaian M1–M8.)*
 
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
-- Penetapan tugas pemodelan (P1/P2/P3), `{tenant}`, `{device_id}`, dan pasangan kelompok Kelas 5C oleh dosen.
-- Pembekuan kontrak MQTT & OTA v1.0 bersama Kelas 5C (M2).
-- Pemasangan distribusi TeX (`pdflatex`/`bibtex`) untuk kompilasi laporan.
-- Pelatihan model, kuantisasi, inferensi vektor acuan, MQTT, OTA, mode *replay*, dan mode *live*.
+- Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2).
+- Pemasangan distribusi TeX (`pdflatex`/`bibtex`) untuk kompilasi laporan LaTeX.
+- Pelatihan model D2 (`manifes_uji.json`, Leave-One-Batch-Out arah maju) — M3.
+- Ekspor bobot ke `firmware/src/model.rs`, uji ≥100 vektor acuan & waktu inferensi di ESP32-S3 — M4.
+- Klien MQTT, mode `replay`, klien OTA (10 keadaan + *rollback*) — M5 & M6.
+- **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
 - Nomor revisi dan tanggal unduh *datasheet* resmi papan ESP32-S3 yang digunakan.
