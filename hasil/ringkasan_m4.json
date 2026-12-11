@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "meta_perangkat": "M4_MULAI,model=P2-logreg-128x6-v1,cpu_mhz=240,cache=panas",
+  "frekuensi_cpu_mhz": 240,
+  "keadaan_cache": "panas (10 kali pemanasan sebelum 1000 pengulangan)",
+  "ambang_selisih_skor_maks": 0.05,
+  "anggaran_waktu_p95_ms": 10.0,
+  "uji_vektor_acuan": {
+    "jumlah_vektor": 100,
+    "selisih_skor_maks_papan_vs_py_f32": 0.0001588,
+    "selisih_skor_rerata_baris_maks": 2.183e-05,
+    "jumlah_beda_label_vs_py_f32": 0,
+    "cocok_label_asli_d2": 73,
+    "lulus_ambang": true
+  },
+  "waktu_inferensi": {
+    "jumlah_pengulangan": 1000,
+    "min_us": 97.0,
+    "median_us": 100.0,
+    "p95_us": 100.0,
+    "maks_us": 127.0,
+    "rerata_us": 99.73,
+    "median_ms": 0.1,
+    "p95_ms": 0.1,
+    "maks_ms": 0.127,
+    "lulus_anggaran_p95": true
+  }
+}

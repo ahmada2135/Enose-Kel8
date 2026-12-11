@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "model_id": "P2-logreg-128x6-v1",
+  "sha256_model_json": "164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b",
+  "sha256_model_rs": "b7acada852b46111d687f9aab3f3795cb8b0ec42e1d091047fa23ef748f27a79",
+  "skema_terpilih": "i16 fixed-point simetris per-kelas",
+  "ukuran_bobot_byte": 2608,
+  "penyangga_kerja_byte": 536,
+  "anggaran_bobot_byte": 32768,
+  "anggaran_penyangga_byte": 8192,
+  "ambang_selisih_skor_maks": 0.05,
+  "percobaan_gerbang_G3": {
+    "int8": {
+      "status": "DITOLAK_G3",
+      "alasan": "selisih_maks 0.103580 > ambang 0.05",
+      "ukuran_bobot_byte": 1840,
+      "macro_f1": 0.641175,
+      "balanced_acc": 0.642172,
+      "selisih_skor_maks": 0.10358012,
+      "beda_label_dari_4364": 38
+    },
+    "i16_fixed_point": {
+      "status": "LULUS_G3",
+      "ukuran_bobot_byte": 2608,
+      "macro_f1": 0.640157,
+      "balanced_acc": 0.640743,
+      "selisih_skor_maks": 0.0006671,
+      "selisih_skor_rerata": 6.48e-06,
+      "beda_label_dari_4364": 0
+    }
+  },
+  "python_f32_B8_B10": {
+    "macro_f1": 0.640157,
+    "balanced_acc": 0.640743
+  }
+}
