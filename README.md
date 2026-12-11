@@ -14,7 +14,7 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 2. Perintah Build dan Kompilasi
 ### Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy`)
-1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (mendukung **HiveMQ Cloud port `8883` dengan TLS 1.3 + SNI + auth** maupun broker lokal TCP port `1883`), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (domain `*.hivemq.cloud` atau IPv4), `MQTT_BROKER_PORT` (`8883` otomatis mengaktifkan TLS 1.3), `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
+1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (mendukung **EMQX port `8883` dengan TLS 1.3 + SNI + auth** maupun port `1883` TCP non-TLS), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (domain EMQX `*.emqxsl.com` atau IPv4), `MQTT_BROKER_PORT` (`8883` otomatis mengaktifkan TLS 1.3), `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
 2. Build dan *flash*:
 ```powershell
 cd firmware
