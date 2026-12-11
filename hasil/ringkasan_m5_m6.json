@@ -11,7 +11,7 @@
   "mqtt_checks": [
     "MQTT_CHECK,connect_lwt_bytes=303,lwt_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-state-000000000\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":0,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"status\":\"offline\",\"alasan\":\"will\",\"slot_aktif\":\"A\"}",
     "MQTT_CHECK,rate_limit_lolos=3,rate_limit_ditahan=3",
-    "MQTT_CHECK,sample_inf_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-inf-000000001\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":2331,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"model_id\":\"P2-logreg-128x6-v1\",\"model_sha256\":\"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b\",\"tugas\":\"klasifikasi\",\"label\":\"toluena\",\"label_idx\":5,\"skor\":[0.055186,0.032210,0.000004,0.133376,0.000093,0.779131],\"nilai\":null,\"nilai_satuan\":null,\"latensi_inferensi_us\":556,\"sumber_cuplikan\":\"D2:replay:000\"}"
+    "MQTT_CHECK,sample_inf_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-inf-000000001\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":2336,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"model_id\":\"P2-logreg-128x6-v1\",\"model_sha256\":\"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b\",\"tugas\":\"klasifikasi\",\"label\":\"toluena\",\"label_idx\":5,\"skor\":[0.055186,0.032210,0.000004,0.133376,0.000093,0.779131],\"nilai\":null,\"nilai_satuan\":null,\"latensi_inferensi_us\":556,\"sumber_cuplikan\":\"D2:replay:000\"}"
   ],
   "ota_skenario_tercatat": {
     "T-OTA-01": 8,

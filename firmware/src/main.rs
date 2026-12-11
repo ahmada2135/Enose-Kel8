@@ -1,12 +1,17 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 use core::fmt::Write as _;
 use core::hint::black_box;
+use embassy_executor::Spawner;
+use embassy_time::{Duration, Timer};
 use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::delay::Delay;
 use esp_hal::time::Instant;
+use esp_hal::timer::timg::TimerGroup;
 use esp_println::println;
 use esp_storage::FlashStorage;
 use heapless::String;
@@ -29,9 +34,13 @@ fn cetak_ota(kode: &str, klien: &ota::KlienOta, seq: &mut u32, uptime_ms: u64, c
 }
 
 fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
-    // 1. Verifikasi paket CONNECT dengan LWT state/online (T-MQTT-03)
     let mut topik_online: String<96> = String::new();
-    let _ = write!(&mut topik_online, "iot5/{}/{}/state/online", jaringan::MQTT_TENANT, jaringan::MQTT_DEVICE_ID);
+    let _ = write!(
+        &mut topik_online,
+        "iot5/{}/{}/state/online",
+        jaringan::MQTT_TENANT,
+        jaringan::MQTT_DEVICE_ID
+    );
     let lwt_json = telemetri::buat_muatan_online(
         jaringan::MQTT_DEVICE_ID,
         0,
@@ -52,7 +61,6 @@ fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
     .unwrap();
     println!("MQTT_CHECK,connect_lwt_bytes={},lwt_json={}", pkt_conn.len(), lwt_json);
 
-    // 2. Uji pembatasan laju (T-MQTT-02): 5 percobaan beruntun dalam rentang 2500 ms (interval min 1000 ms)
     let mut limiter = telemetri::PembatasLaju::baru(1000);
     let mut lolos_laju = 0_u32;
     for t_sim in [0_u64, 200, 500, 1000, 1400, 2000] {
@@ -66,7 +74,6 @@ fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
         limiter.jumlah_ditahan()
     );
 
-    // 3. Jalankan Mode replay penuh atas 100 cuplikan berlabel D2 (T-RPL-01 & T-MQTT-05)
     let mut topik_inf: String<96> = String::new();
     let _ = write!(
         &mut topik_inf,
@@ -89,13 +96,15 @@ fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
             (no as u32) + 1,
             up_ms,
             "1970-01-01T00:00:00Z",
-            false, // ts_sync=false karena belum tersinkronisasi SNTP (T-MQTT-05)
+            false,
             &hasil,
             dt_us,
             &src_id,
         )
         .unwrap();
-        let pkt_pub = jaringan::buat_paket_publish(&topik_inf, payload.as_bytes(), 1, false, (no as u16) + 1).unwrap();
+        let pkt_pub =
+            jaringan::buat_paket_publish(&topik_inf, payload.as_bytes(), 1, false, (no as u16) + 1)
+                .unwrap();
 
         if !contoh_dicetak {
             println!("MQTT_CHECK,sample_inf_json={}", payload);
@@ -118,7 +127,6 @@ fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
 fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
     let mut seq: u32 = 0;
 
-    // T-OTA-01: Pembaruan normal IDLE -> CONFIRMED -> IDLE (uji mandiri inferensi nyata!)
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -154,7 +162,6 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         delay.delay_millis(10);
     }
 
-    // T-OTA-02: Hash salah -> FAILED (hash_tidak_cocok), slot aktif utuh
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -180,7 +187,6 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         delay.delay_millis(10);
     }
 
-    // T-OTA-03: Unduhan terputus -> FAILED (unduh_tidak_lengkap) -> IDLE
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -206,7 +212,6 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         delay.delay_millis(10);
     }
 
-    // T-OTA-04: Uji mandiri gagal -> SELF_TEST -> ROLLED_BACK (self_test_gagal)
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -228,14 +233,13 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         k.mulai_reboot();
         k.masuk_self_test();
         cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
-        k.selesaikan_self_test(true, false, true); // inferensi gagal
+        k.selesaikan_self_test(true, false, true);
         cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
         k.kembali_idle(Some("kampanye_dibatalkan"));
         cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
         delay.delay_millis(10);
     }
 
-    // T-OTA-05: Gagal boot -> REBOOTING -> ROLLED_BACK (boot_gagal_watchdog)
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -263,7 +267,6 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         delay.delay_millis(10);
     }
 
-    // T-OTA-06: Penurunan versi ditolak di OFFERED -> FAILED (versi_turun)
     {
         let mut k = ota::KlienOta::baru("0.2.0", 2);
         let m = ota::ManifesOta {
@@ -284,7 +287,6 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
         delay.delay_millis(10);
     }
 
-    // T-OTA-07: Potongan ganda & tidak berurutan (2, 0, 2, 1, 0) -> idempoten, hash cocok
     {
         let mut k = ota::KlienOta::baru("0.1.0", 1);
         let m = ota::ManifesOta {
@@ -311,16 +313,29 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
     }
 }
 
-#[esp_hal::main]
-fn main() -> ! {
+#[esp_rtos::main]
+async fn main(spawner: Spawner) {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let peripherals = esp_hal::init(config);
+
+    // Alokasi heap 72 KiB untuk driver Wi-Fi esp-radio + Embassy
+    esp_alloc::heap_allocator!(size: 72 * 1024);
+
+    let timg0 = TimerGroup::new(peripherals.TIMG0);
+    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+
     let mut flash = FlashStorage::new(peripherals.FLASH);
     let delay = Delay::new();
     let t_boot = Instant::now();
 
-    delay.delay_millis(2000);
-    println!("M5M6_MULAI,fw={},device={}", telemetri::FW_VERSION, jaringan::MQTT_DEVICE_ID);
+    Timer::after(Duration::from_secs(2)).await;
+    println!(
+        "M5M6_MULAI,fw={},device={},heap_free={}",
+        telemetri::FW_VERSION,
+        jaringan::MQTT_DEVICE_ID,
+        esp_alloc::HEAP.free()
+    );
+
     match ota::KlienOta::uji_flash_partisi_nyata(&mut flash) {
         Ok(h) => {
             println!(
@@ -336,18 +351,32 @@ fn main() -> ! {
                 h.sha256_prefix[3]
             );
         }
-        Err(e) => {
-            println!("OTA_FLASH_CHECK,status=ERR,alasan={}", e);
-        }
+        Err(e) => println!("OTA_FLASH_CHECK,status=ERR,alasan={}", e),
     }
+
     jalankan_uji_replay_dan_mqtt(&delay, t_boot);
     jalankan_uji_ota(&delay, t_boot);
     println!("M5M6_SELESAI");
 
+    // Jika WIFI_SSID & MQTT_BROKER_HOST telah diisi di .env saat build,
+    // langsung jalankan klien Wi-Fi + TCP + MQTT 3.1.1 nyata!
+    if let (Some(ssid), Some(broker_host)) = (jaringan::WIFI_SSID, jaringan::MQTT_BROKER_HOST) {
+        jaringan::jalankan_klien_mqtt_wifi(
+            spawner,
+            peripherals.WIFI,
+            ssid,
+            jaringan::WIFI_PASSWORD,
+            broker_host,
+            t_boot,
+        )
+        .await;
+    }
+
+    println!("[JARINGAN] WIFI_SSID/MQTT_BROKER_HOST belum diisi di .env (menunggu broker Kelas 5C).");
     let mut detak: u32 = 0;
     loop {
         detak = detak.wrapping_add(1);
-        println!("[M5M6] Selesai. Detak #{}", detak);
-        delay.delay_millis(5000);
+        println!("[READY] Menunggu integrasi broker 5C. Detak #{}", detak);
+        Timer::after(Duration::from_secs(5)).await;
     }
 }

@@ -8,4 +8,4 @@ ESP_LOG = "info"
 target = "xtensa-esp32s3-none-elf"
 
 [unstable]
-build-std = ["core"]
+build-std = ["core", "alloc"]
