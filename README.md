@@ -14,7 +14,7 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 2. Perintah Build dan Kompilasi
 ### Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy`)
-1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (baik satu jaringan lokal maupun lintas Wi-Fi/internet via cloud/tunnel), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (IPv4 **atau** nama domain, diselesaikan otomatis lewat DNS), `MQTT_BROKER_PORT`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
+1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (mendukung **HiveMQ Cloud port `8883` dengan TLS 1.3 + SNI + auth** maupun broker lokal TCP port `1883`), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (domain `*.hivemq.cloud` atau IPv4), `MQTT_BROKER_PORT` (`8883` otomatis mengaktifkan TLS 1.3), `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
 2. Build dan *flash*:
 ```powershell
 cd firmware
@@ -40,7 +40,7 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **Papan:** ESP32-S3 (revisi v0.2, kristal 40 MHz, Flash 16 MB — hasil `espflash board-info`)
 - **Datasheet papan:** *ESP32-S3 Series Datasheet*, Version 2.2 (Espressif Systems, diakses 2026-12-11, `https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf`) — CPU Xtensa LX7 240 MHz, SRAM internal 512 KB.
 - **Rust (`+esp`):** `rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)`
-- **Crate Firmware Utama:** `esp-hal 1.2.3`, `esp-radio 1.0.0-beta.1`, `esp-rtos 0.4.0`, `esp-alloc 0.11.0`, `embassy-executor 0.10.0`, `embassy-net 0.9.1`, `esp-storage 0.10.0`, `esp-bootloader-esp-idf 0.6.0`, `sha2 0.10.9`, `libm 0.2.16` (lengkap di `firmware/Cargo.lock`).
+- **Crate Firmware Utama:** `esp-hal 1.2.3`, `esp-radio 1.0.0-beta.1`, `esp-rtos 0.4.0`, `esp-alloc 0.11.0`, `embassy-executor 0.10.0`, `embassy-net 0.9.1` (DHCP+DNS+TCP), `embedded-tls 0.19.0` (TLS 1.3 + SNI), `esp-storage 0.10.0`, `esp-bootloader-esp-idf 0.6.0`, `sha2 0.10.9`, `libm 0.2.16` (lengkap di `firmware/Cargo.lock`).
 - **espflash:** `4.5.0`
 - **Python:** `3.12.10`
 - **gnuplot:** `6.0 patchlevel 4`

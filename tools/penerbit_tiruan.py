@@ -154,6 +154,7 @@ def main() -> int:
     parser.add_argument("--jumlah", type=int, default=5, help="Jumlah pesan inference yang diterbitkan.")
     parser.add_argument("--interval", type=float, default=1.0, help="Jeda antar pesan (detik), min 1.0 sesuai kontrak.")
     parser.add_argument("--seed", type=int, default=20262027)
+    parser.add_argument("--tls", action="store_true", help="Aktifkan TLS (otomatis aktif pada port 8883, mis. HiveMQ Cloud).")
     parser.add_argument("--dry-run", action="store_true", help="Cetak & validasi muatan tanpa koneksi broker.")
     args = parser.parse_args()
 
@@ -194,6 +195,9 @@ def main() -> int:
         return 1
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"{args.device_id}-stub")
+    if args.tls or args.port == 8883:
+        import ssl
+        client.tls_set(tls_version=ssl.PROTOCOL_TLS_CLIENT)
     if args.username:
         client.username_pw_set(args.username, args.password)
 
