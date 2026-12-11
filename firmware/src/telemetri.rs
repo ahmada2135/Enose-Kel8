@@ -1,5 +1,8 @@
 //! Modul penyusunan muatan telemetri JSON sesuai `kontrak/kontrak_mqtt_v1.0.md`
 //! (Lampiran A, Bagian 9, bukti T-MQTT-01, T-MQTT-02, T-MQTT-05).
+//!
+//! Setiap `msg_id` menyertakan `boot_id` acak 32-bit dari RNG perangkat keras
+//! sehingga tidak pernah bertabrakan dengan sesi sebelum reboot (mendukung I6).
 
 #![allow(dead_code)]
 
@@ -52,9 +55,9 @@ impl PembatasLaju {
 }
 
 /// Menyusun muatan JSON `telemetry/inference` (mode `replay`, `synthetic: false`).
-/// Bila jam belum tersinkronisasi (`ts_sync = false`), perangkat menandai jujur (T-MQTT-05).
 pub fn buat_muatan_inference(
     device_id: &str,
+    boot_id: u32,
     seq: u32,
     uptime_ms: u64,
     ts_utc: &str,
@@ -67,7 +70,7 @@ pub fn buat_muatan_inference(
     let label = nama_kelas(hasil.label_idx);
     write!(
         &mut s,
-        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-inf-{:09}\",\
+        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-{:08x}-inf-{:06}\",\
 \"ts\":\"{}\",\"ts_sync\":{},\"uptime_ms\":{},\"fw_version\":\"{}\",\
 \"mode\":\"replay\",\"synthetic\":false,\
 \"model_id\":\"{}\",\"model_sha256\":\"{}\",\"tugas\":\"klasifikasi\",\
@@ -78,6 +81,7 @@ pub fn buat_muatan_inference(
         SCHEMA_VERSION,
         device_id,
         device_id,
+        boot_id,
         seq,
         ts_utc,
         ts_sync,
@@ -107,6 +111,7 @@ pub fn buat_muatan_inference(
 /// Menyusun muatan JSON `state/online` (dipakai untuk `boot`, `shutdown`, dan LWT `will`).
 pub fn buat_muatan_online(
     device_id: &str,
+    boot_id: u32,
     seq: u32,
     uptime_ms: u64,
     ts_utc: &str,
@@ -118,13 +123,14 @@ pub fn buat_muatan_online(
     let mut s: String<512> = String::new();
     write!(
         &mut s,
-        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-state-{:09}\",\
+        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-{:08x}-state-{:06}\",\
 \"ts\":\"{}\",\"ts_sync\":{},\"uptime_ms\":{},\"fw_version\":\"{}\",\
 \"mode\":\"replay\",\"synthetic\":false,\
 \"status\":\"{}\",\"alasan\":\"{}\",\"slot_aktif\":\"{}\"}}",
         SCHEMA_VERSION,
         device_id,
         device_id,
+        boot_id,
         seq,
         ts_utc,
         ts_sync,
@@ -141,6 +147,7 @@ pub fn buat_muatan_online(
 /// Menyusun muatan JSON `telemetry/health`.
 pub fn buat_muatan_health(
     device_id: &str,
+    boot_id: u32,
     seq: u32,
     uptime_ms: u64,
     ts_utc: &str,
@@ -155,7 +162,7 @@ pub fn buat_muatan_health(
     let mut s: String<512> = String::new();
     write!(
         &mut s,
-        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-hlth-{:09}\",\
+        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-{:08x}-hlth-{:06}\",\
 \"ts\":\"{}\",\"ts_sync\":{},\"uptime_ms\":{},\"fw_version\":\"{}\",\
 \"mode\":\"replay\",\"synthetic\":false,\
 \"heap_bebas_byte\":{},\"rssi_dbm\":{},\"reconnect_count\":{},\
@@ -163,6 +170,7 @@ pub fn buat_muatan_health(
         SCHEMA_VERSION,
         device_id,
         device_id,
+        boot_id,
         seq,
         ts_utc,
         ts_sync,
@@ -174,6 +182,40 @@ pub fn buat_muatan_health(
         publish_gagal,
         reset_reason,
         slot_aktif
+    )
+    .ok()?;
+    Some(s)
+}
+
+/// Menyusun muatan JSON `ota/ack` sesuai Lampiran B.3.
+pub fn buat_muatan_ota_ack(
+    device_id: &str,
+    boot_id: u32,
+    seq_msg: u32,
+    uptime_ms: u64,
+    campaign_id: &str,
+    chunk_seq: u32,
+    diterima: bool,
+    chunk_hash_cocok: bool,
+) -> Option<String<512>> {
+    let mut s: String<512> = String::new();
+    write!(
+        &mut s,
+        "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-{:08x}-ack-{:06}\",\
+\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":{},\
+\"fw_version\":\"{}\",\"mode\":\"replay\",\"synthetic\":false,\
+\"campaign_id\":\"{}\",\"seq\":{},\"diterima\":{},\"chunk_hash_cocok\":{}}}",
+        SCHEMA_VERSION,
+        device_id,
+        device_id,
+        boot_id,
+        seq_msg,
+        uptime_ms,
+        FW_VERSION,
+        campaign_id,
+        chunk_seq,
+        diterima,
+        chunk_hash_cocok
     )
     .ok()?;
     Some(s)

@@ -23,15 +23,6 @@ META_FILE = ROOT / "data" / "unduh_meta.json"
 
 DATASETS = [
     {
-        "kode": "D1",
-        "nama_resmi": "Gas Sensor Array Under Flow Modulation",
-        "halaman_uci": "https://archive.ics.uci.edu/dataset/308/gas+sensor+array+under+flow+modulation",
-        "url_unduh": "https://archive.ics.uci.edu/static/public/308/gas+sensor+array+under+flow+modulation.zip",
-        "doi": "10.24432/C5BG7G",
-        "lisensi": "CC BY 4.0",
-        "nama_berkas": "D1_flow_modulation.zip",
-    },
-    {
         "kode": "D2",
         "nama_resmi": "Gas Sensor Array Drift Dataset at Different Concentrations",
         "halaman_uci": "https://archive.ics.uci.edu/dataset/270/gas+sensor+array+drift+dataset",
@@ -39,15 +30,6 @@ DATASETS = [
         "doi": "10.24432/C5MK6M",
         "lisensi": "CC BY 4.0",
         "nama_berkas": "D2_drift_concentrations.zip",
-    },
-    {
-        "kode": "D3",
-        "nama_resmi": "Gas Sensor Array Under Dynamic Gas Mixtures",
-        "halaman_uci": "https://archive.ics.uci.edu/dataset/322/gas+sensor+array+under+dynamic+gas+mixtures",
-        "url_unduh": "https://archive.ics.uci.edu/static/public/322/gas+sensor+array+under+dynamic+gas+mixtures.zip",
-        "doi": "10.24432/C5WP4C",
-        "lisensi": "CC BY 4.0",
-        "nama_berkas": "D3_dynamic_gas_mixtures.zip",
     },
 ]
 

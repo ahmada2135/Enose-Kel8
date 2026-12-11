@@ -5,9 +5,9 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 ## 1. Identitas Kelompok dan Pembagian Kerja
 - **Kelas:** 5A (Edge, Embedded Rust, TinyML)
 - **Nomor Kelompok:** 8
-- **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch)
+- **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch). *(Arsip D1 dan D3 beserta skrip inspeksinya telah dibersihkan setelah pembagian tugas P2 agar repositori ringkas; hanya D2 yang dipertahankan.)*
 - **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
-- **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`)
+- **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`; `msg_id` menyertakan `boot_id` acak 32-bit perangkat keras serta penerima kampanye OTA langsung via MQTT `ota/offer` & `ota/chunk` ke partisi SPI Flash A/B)
 - **Anggota & Pembagian Kerja:**
   - **Khusnul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX & gnuplot.
   - **Galen Zahid Wajendra** (NRP `2042241044`) — Perancangan kontrak MQTT/OTA v1.0 & penerbit tiruan (M2), firmware Embedded Rust Jalur A (`esp-hal`, inferensi papan, Wi-Fi/MQTT, partisi SPI Flash A/B OTA, mode `replay`) (M4–M6), serta pengujian perangkat & integrasi 5C.

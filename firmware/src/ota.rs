@@ -1,6 +1,6 @@
-//! Mesin keadaan klien OTA lengkap (10 keadaan wajib — Gambar 10.1 & Lampiran B).
-//! Mendukung pemeriksaan manifes, penulisan potongan idempoten (T-OTA-07),
-//! verifikasi hash, uji mandiri inferensi (B.4), dan pemulihan rollback (T-OTA-04/05).
+//! Mesin keadaan klien OTA lengkap (10 keadaan wajib — Gambar 10.1 & Lampiran B)
+//! beserta driver penulisan partisi SPI Flash A/B nyata (`esp-storage` + `OtaUpdater`)
+//! dan verifikasi `SHA-256` perangkat keras.
 
 #![allow(dead_code)]
 
@@ -18,7 +18,9 @@ use crate::vektor_acuan;
 
 /// Ukuran slot partisi `ota_0` / `ota_1` pada `firmware/partisi.csv` (3 MiB).
 pub const UKURAN_SLOT_OTA_BYTE: u32 = 3 * 1024 * 1024;
-pub const MAKS_CHUNKS_LACAK: usize = 64;
+/// Mendukung hingga 1536 potongan x 2048 B = 3 MiB penuh (192 byte bitmap).
+pub const MAKS_CHUNKS_LACAK: usize = 1536;
+const BITMAP_BYTES: usize = MAKS_CHUNKS_LACAK / 8;
 
 #[derive(Debug, Clone, Copy)]
 pub struct UjiFlashOtaHasil {
@@ -80,32 +82,40 @@ pub struct KlienOta {
     pub state: OtaState,
     pub state_sebelumnya: Option<OtaState>,
     pub alasan: Option<&'static str>,
-    pub fw_version_berjalan: &'static str,
+    pub campaign_id: String<64>,
+    pub fw_version_berjalan: String<32>,
     pub fw_version_code_berjalan: u32,
-    pub fw_version_sasaran: &'static str,
+    pub fw_version_sasaran: String<32>,
+    pub fw_sha256_sasaran: String<64>,
+    pub fw_size_byte: u32,
     pub slot_aktif: &'static str,
     pub slot_sasaran: &'static str,
     pub chunk_diterima: u32,
     pub chunk_total: u32,
     pub chunk_size_byte: u32,
-    bitmap_chunk: [bool; MAKS_CHUNKS_LACAK],
+    bitmap_chunk: [u8; BITMAP_BYTES],
 }
 
 impl KlienOta {
-    pub const fn baru(fw_version_berjalan: &'static str, fw_version_code_berjalan: u32) -> Self {
+    pub fn baru(fw_version_berjalan: &str, fw_version_code_berjalan: u32) -> Self {
+        let mut fw_cur = String::new();
+        let _ = fw_cur.push_str(fw_version_berjalan);
         Self {
             state: OtaState::Idle,
             state_sebelumnya: None,
             alasan: None,
-            fw_version_berjalan,
+            campaign_id: String::new(),
+            fw_version_berjalan: fw_cur,
             fw_version_code_berjalan,
-            fw_version_sasaran: "",
+            fw_version_sasaran: String::new(),
+            fw_sha256_sasaran: String::new(),
+            fw_size_byte: 0,
             slot_aktif: "A",
             slot_sasaran: "B",
             chunk_diterima: 0,
             chunk_total: 0,
             chunk_size_byte: 2048,
-            bitmap_chunk: [false; MAKS_CHUNKS_LACAK],
+            bitmap_chunk: [0_u8; BITMAP_BYTES],
         }
     }
 
@@ -115,27 +125,34 @@ impl KlienOta {
         self.alasan = alasan;
     }
 
-    /// Langkah 1: Menerima manifes di `ota/offer` (IDLE -> OFFERED).
-    pub fn terima_manifes(&mut self, m: &ManifesOta<'static>) -> OtaState {
+    /// Menerima manifes di `ota/offer` (IDLE -> OFFERED -> DOWNLOADING / FAILED).
+    pub fn terima_manifes(&mut self, m: &ManifesOta<'_>) -> OtaState {
         self.transisi(OtaState::Offered, None);
-        self.fw_version_sasaran = m.fw_version;
+        self.campaign_id.clear();
+        let _ = self.campaign_id.push_str(m.campaign_id);
+        self.fw_version_sasaran.clear();
+        let _ = self.fw_version_sasaran.push_str(m.fw_version);
+        self.fw_sha256_sasaran.clear();
+        let _ = self.fw_sha256_sasaran.push_str(m.fw_sha256);
+        self.fw_size_byte = m.fw_size_byte;
         self.chunk_total = m.chunk_count;
         self.chunk_size_byte = m.chunk_size_byte;
         self.chunk_diterima = 0;
-        self.bitmap_chunk = [false; MAKS_CHUNKS_LACAK];
+        self.bitmap_chunk = [0_u8; BITMAP_BYTES];
 
-        // Periksa penurunan versi (Aturan O4, T-OTA-06)
         if m.fw_version_code <= self.fw_version_code_berjalan && !m.allow_downgrade {
             self.transisi(OtaState::Failed, Some("versi_turun"));
             return self.state;
         }
-        // Periksa versi minimum
-        if self.fw_version_code_berjalan < m.min_fw_version_code {
+        if self.fw_version_code_berjalan < m.min_fw_version_code || m.fw_sha256.len() != 64 {
             self.transisi(OtaState::Failed, Some("manifes_tidak_sah"));
             return self.state;
         }
-        // Periksa kapasitas slot pasif tanpa menghapus slot aktif
-        if m.fw_size_byte == 0 || m.fw_size_byte > UKURAN_SLOT_OTA_BYTE || m.chunk_count == 0 {
+        if m.fw_size_byte == 0
+            || m.fw_size_byte > UKURAN_SLOT_OTA_BYTE
+            || m.chunk_count == 0
+            || (m.chunk_count as usize) > MAKS_CHUNKS_LACAK
+        {
             self.transisi(OtaState::Failed, Some("ukuran_melebihi_slot"));
             return self.state;
         }
@@ -144,9 +161,7 @@ impl KlienOta {
         self.state
     }
 
-    /// Langkah 2: Menerima potongan pada `ota/chunk` secara idempoten (T-OTA-07).
-    /// Menghitung offset flash = `seq * chunk_size_byte` sehingga potongan ganda
-    /// atau datang tidak berurutan tidak merusak hasil dan tidak dihitung dua kali.
+    /// Menerima nomor potongan `seq` secara idempoten (T-OTA-07).
     pub fn terima_potongan(&mut self, seq: u32) -> Option<u32> {
         if self.state != OtaState::Downloading || seq >= self.chunk_total {
             return None;
@@ -154,12 +169,12 @@ impl KlienOta {
         let offset_byte = seq.saturating_mul(self.chunk_size_byte);
         let idx = seq as usize;
         if idx < MAKS_CHUNKS_LACAK {
-            if !self.bitmap_chunk[idx] {
-                self.bitmap_chunk[idx] = true;
+            let byte_i = idx / 8;
+            let mask = 1_u8 << (idx % 8);
+            if (self.bitmap_chunk[byte_i] & mask) == 0 {
+                self.bitmap_chunk[byte_i] |= mask;
                 self.chunk_diterima = self.chunk_diterima.saturating_add(1);
             }
-        } else {
-            self.chunk_diterima = self.chunk_diterima.saturating_add(1);
         }
         if self.chunk_diterima == self.chunk_total {
             self.transisi(OtaState::Verifying, None);
@@ -167,7 +182,65 @@ impl KlienOta {
         Some(offset_byte)
     }
 
-    /// Langkah 2b: Tenggat unduhan habis (T-OTA-03).
+    /// Menulis potongan biner nyata ke slot pasif SPI Flash pada offset idempoten `seq * chunk_size_byte`.
+    pub fn tulis_potongan_flash(
+        &mut self,
+        flash: &mut FlashStorage<'_>,
+        seq: u32,
+        data: &[u8],
+    ) -> Result<(), &'static str> {
+        if self.state != OtaState::Downloading || seq >= self.chunk_total {
+            return Err("state_atau_seq_tidak_sah");
+        }
+        let offset = seq.saturating_mul(self.chunk_size_byte);
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let (mut pasif, _) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        pasif.write(offset, data).map_err(|_| "tulis_flash_gagal")?;
+        let _ = self.terima_potongan(seq);
+        Ok(())
+    }
+
+    /// Menghitung SHA-256 nyata atas `fw_size_byte` pada slot pasif SPI Flash dan membandingkan
+    /// terhadap `fw_sha256_sasaran` di manifes.
+    pub fn verifikasi_sha256_flash_nyata(&mut self, flash: &mut FlashStorage<'_>) -> bool {
+        if self.state != OtaState::Verifying {
+            return false;
+        }
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
+            self.transisi(OtaState::Failed, Some("tulis_flash_gagal"));
+            return false;
+        };
+        let Ok((mut pasif, _)) = updater.next_partition() else {
+            self.transisi(OtaState::Failed, Some("tulis_flash_gagal"));
+            return false;
+        };
+
+        let mut hasher = Sha256::new();
+        let mut buf = [0_u8; 1024];
+        let mut sisa = self.fw_size_byte as usize;
+        let mut offset: u32 = 0;
+        while sisa > 0 {
+            let n = sisa.min(buf.len());
+            if pasif.read(offset, &mut buf[..n]).is_err() {
+                self.transisi(OtaState::Failed, Some("tulis_flash_gagal"));
+                return false;
+            }
+            hasher.update(&buf[..n]);
+            offset += n as u32;
+            sisa -= n;
+        }
+        let digest: [u8; 32] = hasher.finalize().into();
+        let mut hex_str: String<64> = String::new();
+        for b in digest {
+            let _ = write!(&mut hex_str, "{:02x}", b);
+        }
+        let cocok = hex_str.as_str().eq_ignore_ascii_case(self.fw_sha256_sasaran.as_str());
+        self.verifikasi_hash(cocok);
+        cocok
+    }
+
     pub fn timeout_unduhan(&mut self) -> OtaState {
         if self.state == OtaState::Downloading {
             self.transisi(OtaState::Failed, Some("unduh_tidak_lengkap"));
@@ -175,7 +248,6 @@ impl KlienOta {
         self.state
     }
 
-    /// Langkah 3: Verifikasi SHA-256 seluruh biner di slot pasif (Aturan O2, T-OTA-02).
     pub fn verifikasi_hash(&mut self, hash_cocok: bool) -> OtaState {
         if self.state != OtaState::Verifying {
             return self.state;
@@ -188,7 +260,6 @@ impl KlienOta {
         self.state
     }
 
-    /// Langkah 4: Tandai slot pasif dan reboot ke slot baru.
     pub fn mulai_reboot(&mut self) -> OtaState {
         if self.state == OtaState::ReadyToBoot {
             self.transisi(OtaState::Rebooting, None);
@@ -196,7 +267,6 @@ impl KlienOta {
         self.state
     }
 
-    /// Langkah 5a: Boot gagal -> pengawas waktu (watchdog) memulihkan slot lama (T-OTA-05).
     pub fn picu_rollback_watchdog(&mut self) -> OtaState {
         if self.state == OtaState::Rebooting {
             self.transisi(OtaState::RolledBack, Some("boot_gagal_watchdog"));
@@ -204,7 +274,6 @@ impl KlienOta {
         self.state
     }
 
-    /// Langkah 5b: Boot berhasil di slot baru -> masuk SELF_TEST (Aturan O3, Lampiran B.4).
     pub fn masuk_self_test(&mut self) -> OtaState {
         if self.state == OtaState::Rebooting {
             self.transisi(OtaState::SelfTest, None);
@@ -228,13 +297,17 @@ impl KlienOta {
         true
     }
 
-    /// Langkah 6: Evaluasi hasil SELF_TEST (T-OTA-01 sukses vs T-OTA-04 gagal).
-    pub fn selesaikan_self_test(&mut self, perangkat_ok: bool, inferensi_ok: bool, jaringan_ok: bool) -> OtaState {
+    pub fn selesaikan_self_test(
+        &mut self,
+        perangkat_ok: bool,
+        inferensi_ok: bool,
+        jaringan_ok: bool,
+    ) -> OtaState {
         if self.state != OtaState::SelfTest {
             return self.state;
         }
         if perangkat_ok && inferensi_ok && jaringan_ok {
-            self.fw_version_berjalan = self.fw_version_sasaran;
+            self.fw_version_berjalan = self.fw_version_sasaran.clone();
             core::mem::swap(&mut self.slot_aktif, &mut self.slot_sasaran);
             self.transisi(OtaState::Confirmed, None);
         } else {
@@ -243,14 +316,15 @@ impl KlienOta {
         self.state
     }
 
-    /// Kembali ke IDLE setelah selesai / gagal / rollback.
     pub fn kembali_idle(&mut self, alasan: Option<&'static str>) -> OtaState {
         self.transisi(OtaState::Idle, alasan);
         self.state
     }
 
-    /// Ringkasan hasil uji penulisan partisi flash A/B nyata pada SPI Flash ESP32-S3.
-    pub fn uji_flash_partisi_nyata(flash: &mut FlashStorage<'_>) -> Result<UjiFlashOtaHasil, &'static str> {
+    /// Uji penulisan partisi flash A/B nyata pada SPI Flash ESP32-S3 (T-OTA-02 & T-OTA-07).
+    pub fn uji_flash_partisi_nyata(
+        flash: &mut FlashStorage<'_>,
+    ) -> Result<UjiFlashOtaHasil, &'static str> {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
 
@@ -268,7 +342,6 @@ impl KlienOta {
         };
         let ukuran_slot_pasif = pasif.partition_size();
 
-        // Siapkan 3 potongan biner uji @ 2048 B = 6144 B (sesuai kontrak chunk_size_byte=2048)
         let mut c0 = [0_u8; 2048];
         let mut c1 = [0_u8; 2048];
         let mut c2 = [0_u8; 2048];
@@ -278,27 +351,18 @@ impl KlienOta {
             c2[i] = ((i.wrapping_mul(7) + 91) & 0xFF) as u8;
         }
 
-        // Hitung SHA-256 acuan dari urutan benar (c0 || c1 || c2)
         let mut h_acuan = Sha256::new();
         h_acuan.update(&c0);
         h_acuan.update(&c1);
         h_acuan.update(&c2);
         let digest_acuan: [u8; 32] = h_acuan.finalize().into();
 
-        // T-OTA-07 NYATA DI FLASH: tulis tidak berurutan & ganda (2, 0, 2, 1, 0) ke offset idempoten
-        let urutan: [(u32, &[u8; 2048]); 5] = [
-            (2, &c2),
-            (0, &c0),
-            (2, &c2),
-            (1, &c1),
-            (0, &c0),
-        ];
+        // T-OTA-07 NYATA DI FLASH: tulis tidak berurutan & ganda (2, 0, 2, 1, 0)
+        let urutan: [(u32, &[u8; 2048]); 5] = [(2, &c2), (0, &c0), (2, &c2), (1, &c1), (0, &c0)];
         for (seq, data) in urutan {
-            let offset = seq * 2048;
-            pasif.write(offset, data).map_err(|_| "tulis_flash_gagal")?;
+            pasif.write(seq * 2048, data).map_err(|_| "tulis_flash_gagal")?;
         }
 
-        // Baca kembali 6144 B dari partisi pasif SPI Flash dan hitung SHA-256 nyata
         let mut h_flash = Sha256::new();
         let mut baca_buf = [0_u8; 2048];
         for seq in 0_u32..3 {
@@ -307,7 +371,6 @@ impl KlienOta {
         }
         let digest_flash: [u8; 32] = h_flash.finalize().into();
 
-        // T-OTA-02 NYATA: uji penolakan hash salah terhadap digest flash nyata
         let mut digest_salah = digest_acuan;
         digest_salah[0] ^= 0xFF;
 
@@ -321,7 +384,25 @@ impl KlienOta {
         })
     }
 
-    /// Konfirmasi slot aktif sebagai valid pada `otadata` (dipanggil setelah SELF_TEST lulus).
+    pub fn cek_pending_verify_flash(flash: &mut FlashStorage<'_>) -> bool {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
+            return false;
+        };
+        matches!(updater.current_ota_state(), Ok(OtaImageState::PendingVerify) | Ok(OtaImageState::New))
+    }
+
+    pub fn slot_aktif_kode(flash: &mut FlashStorage<'_>) -> &'static str {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
+            return "A";
+        };
+        match updater.selected_partition() {
+            Ok(AppPartitionSubType::Ota1) => "B",
+            _ => "A",
+        }
+    }
+
     pub fn konfirmasi_slot_aktif_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
@@ -330,7 +411,6 @@ impl KlienOta {
             .map_err(|_| "gagal_konfirmasi_otadata")
     }
 
-    /// Aktifkan slot pasif pada `otadata` agar di-boot pada restart berikutnya.
     pub fn aktifkan_slot_pasif_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
@@ -339,7 +419,6 @@ impl KlienOta {
             .map_err(|_| "gagal_aktifkan_slot")
     }
 
-    /// Tandai slot aktif tidak valid agar bootloader memulihkan slot lama (rollback).
     pub fn tandai_rollback_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
@@ -352,6 +431,7 @@ impl KlienOta {
     pub fn format_status_json(
         &self,
         device_id: &str,
+        boot_id: u32,
         msg_seq: u32,
         uptime_ms: u64,
         campaign_id: &str,
@@ -367,13 +447,14 @@ impl KlienOta {
         };
         write!(
             &mut s,
-            "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-ota-{:09}\",\
+            "{{\"schema_version\":\"{}\",\"device_id\":\"{}\",\"msg_id\":\"{}-{:08x}-ota-{:06}\",\
 \"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":{},\
 \"fw_version\":\"{}\",\"mode\":\"replay\",\"synthetic\":false,\
 \"campaign_id\":\"{}\",\"state\":\"{}\",\"state_sebelumnya\":",
             SCHEMA_VERSION,
             device_id,
             device_id,
+            boot_id,
             msg_seq,
             uptime_ms,
             FW_VERSION,
@@ -399,8 +480,8 @@ impl KlienOta {
 \"slot_aktif\":\"{}\",\"slot_sasaran\":\"{}\"}}",
             self.chunk_diterima,
             self.chunk_total,
-            self.fw_version_berjalan,
-            self.fw_version_sasaran,
+            self.fw_version_berjalan.as_str(),
+            self.fw_version_sasaran.as_str(),
             self.slot_aktif,
             self.slot_sasaran
         )

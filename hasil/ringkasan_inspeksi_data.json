@@ -1,58 +1,4 @@
 {
-  "D1": {
-    "berkas_dalam_arsip": [
-      {
-        "nama": "features.csv",
-        "ukuran_byte": 206294
-      },
-      {
-        "nama": "rawdata.csv.gz",
-        "ukuran_byte": 4759977
-      }
-    ],
-    "features_jumlah_baris": 58,
-    "features_jumlah_kolom": 439,
-    "features_kolom_meta": [
-      "exp",
-      "batch",
-      "ace_conc",
-      "eth_conc",
-      "gas",
-      "lab",
-      "col"
-    ],
-    "features_jumlah_fitur": 432,
-    "features_nilai_hilang": 0,
-    "distribusi_batch": {
-      "day-1-morning": 19,
-      "day-2-afternoon": 10,
-      "day-2-morning": 10,
-      "day-3-morning": 11,
-      "day-4-afternoon": 8
-    },
-    "distribusi_lab": {
-      "air": 8,
-      "ace-0.1": 6,
-      "ace-0.3": 6,
-      "eth-0.1": 6,
-      "ace-0.1-eth-0.3": 5,
-      "ace-0.3-eth-0.1": 5,
-      "eth-1": 5,
-      "ace-0.1-eth-0.1": 4,
-      "eth-0.3": 4,
-      "ace-0.1-eth-1": 3,
-      "ace-1": 3,
-      "ace-1-eth-0.1": 3
-    },
-    "distribusi_gas": {
-      "mixture": 20,
-      "acetone": 15,
-      "ethanol": 15,
-      "air": 8
-    },
-    "rawdata_jumlah_baris": 928,
-    "rawdata_jumlah_kolom": 7509
-  },
   "D2": {
     "berkas_dalam_arsip": [
       {
@@ -147,57 +93,6 @@
         1.0,
         230.0
       ]
-    }
-  },
-  "D3": {
-    "berkas_dalam_arsip": [
-      {
-        "nama": "ethylene_CO.txt",
-        "ukuran_byte": 642945087
-      },
-      {
-        "nama": "ethylene_methane.txt",
-        "ukuran_byte": 638311247
-      }
-    ],
-    "total_baris_kedua_berkas": 8386765,
-    "per_berkas": {
-      "ethylene_CO.txt": {
-        "header": "Time (seconds), CO conc (ppm), Ethylene conc (ppm), sensor readings (16 channels)",
-        "jumlah_baris_data": 4208261,
-        "baris_kolom_tidak_19": 0,
-        "baris_dengan_sensor_non_positif": 834550,
-        "waktu_s_min_max": [
-          0.0,
-          42087.55
-        ],
-        "kons_gas1_ppm_min_max": [
-          0.0,
-          533.33
-        ],
-        "kons_etilena_ppm_min_max": [
-          0.0,
-          20.0
-        ]
-      },
-      "ethylene_methane.txt": {
-        "header": "Time (seconds), Methane conc (ppm), Ethylene conc (ppm), sensor readings (16 channels)",
-        "jumlah_baris_data": 4178504,
-        "baris_kolom_tidak_19": 0,
-        "baris_dengan_sensor_non_positif": 162,
-        "waktu_s_min_max": [
-          0.0,
-          41790.19
-        ],
-        "kons_gas1_ppm_min_max": [
-          0.0,
-          296.67
-        ],
-        "kons_etilena_ppm_min_max": [
-          0.0,
-          20.0
-        ]
-      }
     }
   }
 }
