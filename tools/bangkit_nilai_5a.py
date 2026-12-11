@@ -57,7 +57,7 @@ def bangkit_tabel_latex(met: dict) -> None:
         "\\begin{table}[htbp]",
         "\\centering",
         "\\small",
-        "\\caption{Skor validasi silang bersarang arah maju per lipatan luar (B3--B7). Catatan: kelas \\texttt{toluena} absen (0 sampel) pada B3--B5 sehingga Macro-F1 dihitung atas 5 kelas yang hadir. Sumber: \\path{hasil/skor_per_lipatan.csv}.}",
+        "\\caption{Skor validasi silang bersarang arah maju per lipatan luar (B3--B7). Catatan: kelas \\texttt{toluena} absen (0 sampel) pada B3--B5 sehingga Macro-F1 dihitung atas 5 kelas yang hadir. Sumber: \\texttt{hasil/skor\\_per\\_lipatan.csv}.}",
         "\\label{tbl:perlipatan}",
         "\\begin{tabular}{@{}ccccccc@{}}",
         "\\toprule",
