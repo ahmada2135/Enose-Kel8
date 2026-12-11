@@ -13,6 +13,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
+\def\UrlBreaks{\do\/\do\_\do\-\do\.}
 
 % Seluruh angka hasil berasal dari nilai.tex hasil bangkitan tools/bangkit_nilai_5a.py.
 \input{nilai}
@@ -32,14 +33,14 @@ Kelompok 2 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terinteg
 Seluruh angka pada laporan ini ditelusuri ke berkas keluaran pengujian di direktori \texttt{hasil/} melalui \texttt{dok/nilai.tex}. Tahap M1--M4 serta pengujian lokal mode \texttt{replay} dan mesin keadaan 10-\textit{state} OTA di ESP32-S3 telah lulus; integrasi broker MQTT langsung bersama pasangan Kelas 5C berstatus terbuka menunggu alamat broker dari Kelas 5C, dan mode \texttt{live} tidak dijalankan karena penugasan tidak menggunakan sensor gas dan ADC eksternal.
 
 \section{Data dan Pembagiannya}
-Himpunan data D2 diunduh langsung dari repositori resmi UCI (DOI \texttt{10.24432/C5MK6M}, lisensi CC BY 4.0, donatur A. Vergara, diunduh 2026-12-05) \cite{uci_d2_drift}. Pemeriksaan mandiri (\texttt{tools/buat\_kartu\_data.py}, \texttt{data/kartu\_data\_D2.md}) menghitung \jumlahBarisTotal{} instans, 128 fitur, 6 kelas gas, 10 \textit{batch} (B1--B10, bulan ke-1 s.d. ke-36), tanpa baris rusak maupun nilai NaN. Ditemukan selisih rentang konsentrasi aktual terhadap Tabel 4.3 panduan (misalnya Toluena 1,0--230,0~ppmv aktual vs 10--100~ppmv pada tabel), dan dicatat pada K8 kartu data.
+Himpunan data D2 diunduh langsung dari repositori resmi UCI (DOI \path{10.24432/C5MK6M}, lisensi CC BY 4.0, donatur A. Vergara, diunduh 2026-12-05) \cite{uci_d2_drift}. Pemeriksaan mandiri (\path{tools/buat_kartu_data.py}, \path{data/kartu_data_D2.md}) menghitung \jumlahBarisTotal{} instans, 128 fitur, 6 kelas gas, 10 \textit{batch} (B1--B10, bulan ke-1 s.d. ke-36), tanpa baris rusak maupun nilai NaN. Ditemukan selisih rentang konsentrasi aktual terhadap Tabel 4.3 panduan (misalnya Toluena 1,0--230,0~ppmv aktual vs 10--100~ppmv pada tabel), dan dicatat pada K8 kartu data.
 
-Untuk mencegah kebocoran data, pembagian memakai protokol \textbf{Leave-One-Batch-Out arah maju}: \texttt{batch\_latih} = B1--B7 (\jumlahBarisLatih{} baris) dan \texttt{batch\_uji} = B8--B10 (\jumlahBarisUji{} baris). Himpunan uji dibekukan pada \texttt{hasil/manifes\_uji.json} (SHA-256 awal \texttt{\shaManifesPendek...}) dalam \textit{commit} Git tersendiri (\texttt{7cf1c10}) sebelum penyetelan dimulai. Penskalaan standar (\texttt{src/praproses.py}) dipasang hanya pada lipatan latih dan dibuktikan lewat uji unit \texttt{tools/uji\_praproses.py}.
+Untuk mencegah kebocoran data, pembagian memakai protokol \textbf{Leave-One-Batch-Out arah maju}: \path{batch_latih} = B1--B7 (\jumlahBarisLatih{} baris) dan \path{batch_uji} = B8--B10 (\jumlahBarisUji{} baris). Himpunan uji dibekukan pada \path{hasil/manifes_uji.json} (SHA-256 awal \texttt{\shaManifesPendek...}) dalam \textit{commit} Git tersendiri (\texttt{7cf1c10}) sebelum penyetelan dimulai. Penskalaan standar (\path{src/praproses.py}) dipasang hanya pada lipatan latih dan dibuktikan lewat uji unit \path{tools/uji_praproses.py}.
 
 \section{Metode}
-Validasi silang bersarang arah maju dijalankan di dalam B1--B7 (lingkar luar B3--B7, lingkar dalam untuk penyetelan hiperparameter) dengan \textit{seed} tetap \texttt{20262027}. Dua model dibandingkan: garis dasar \textbf{Regresi Logistik} dan kandidat TinyML \textbf{MLP (128--32--6)}. Anggaran memori ditetapkan sebelum pelatihan selesai: bobot $\le 32.768$~byte, penyangga kerja $\le 8.192$~byte, waktu inferensi p95 $\le 10,0$~ms, dan ambang selisih skor maksimum papan vs Python $\le 0,05$.
+Validasi silang bersarang arah maju dijalankan di dalam B1--B7 (lingkar luar B3--B7, lingkar dalam untuk penyetelan hiperparameter) dengan \textit{seed} tetap \texttt{20262027} dan parameter terpusat pada \path{src/konfigurasi.yaml}. Dua model dibandingkan: garis dasar \textbf{Regresi Logistik} dan kandidat TinyML \textbf{MLP (128--32--6)}. Anggaran memori ditetapkan sebelum pelatihan selesai: bobot $\le 32.768$~byte, penyangga kerja $\le 8.192$~byte, waktu inferensi p95 $\le 10,0$~ms, dan ambang selisih skor maksimum papan vs Python $\le 0,05$.
 
-Pada Gerbang Mutu G3, kuantisasi awal \texttt{int8} ditolak karena selisih probabilitas maksimum mencapai \qDelapanSelisihMaks{} ($> 0,05$, \qDelapanBedaLabel{}/4364 beda label). Tanpa menurunkan ambang, kuantisasi diulang dengan \textbf{\texttt{i16} \textit{fixed-point} simetris per kelas} melalui \texttt{tools/ekspor\_bobot.py} ke \texttt{firmware/src/model.rs}. Firmware memakai tata letak partisi A/B 3~MiB per slot pada \texttt{firmware/partisi.csv} \cite{espidf_partitions}.
+Pada Gerbang Mutu G3, kuantisasi awal \texttt{int8} ditolak karena selisih probabilitas maksimum mencapai \qDelapanSelisihMaks{} ($> 0,05$, \qDelapanBedaLabel{}/4364 beda label). Tanpa menurunkan ambang, kuantisasi diulang dengan \textbf{\texttt{i16} \textit{fixed-point} simetris per kelas} melalui \path{tools/ekspor_bobot.py} ke \path{firmware/src/model.rs}. Firmware memakai tata letak partisi A/B 3~MiB per slot pada \path{firmware/partisi.csv} \cite{espidf_partitions}.
 
 \section{Hasil}
 Pada lingkar luar CV bersarang (B3--B7; \texttt{toluena} absen pada B3--B5 sehingga Macro-F1 dihitung atas kelas hadir), Regresi Logistik memperoleh Macro-F1 \cvLogregF{} $\pm$ \cvLogregSd{} (Balanced Acc \cvLogregBal{}) dibandingkan MLP \cvMlpF{} $\pm$ \cvMlpSd{} (Balanced Acc \cvMlpBal{}). Karena sebaran bertumpang tindih dan Regresi Logistik unggul tipis tanpa mengintip B8--B10, Regresi Logistik dipilih sebagai model utama yang diekspor (\ukuranBobotByte{}~byte bobot+skaler, \penyanggaKerjaByte{}~byte penyangga kerja).
@@ -69,18 +70,19 @@ Tabel~\ref{tbl:kuantisasi} merangkum dampak kuantisasi dan pengujian langsung di
 
 \begin{table}[htbp]
 \centering
+\small
 \caption{Perbandingan kinerja dan sumber daya Python \texttt{f32}, simulasi \texttt{i16}, dan papan ESP32-S3.}
 \label{tbl:kuantisasi}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \textbf{Besaran} & \textbf{Python f32} & \textbf{Simulasi i16} & \textbf{Papan i16} & \textbf{Sumber} \\
 \midrule
-Macro-F1 (B8--B10) & \ujiGabLogregF{} & \ujiGabLogregF{} & --- & \texttt{kuantisasi\_simulasi.json} \\
-Ukuran bobot+skaler (byte) & --- & \ukuranBobotByte{} & \ukuranBobotByte{} & \texttt{ekspor\_bobot.py} \\
-Penyangga kerja (byte) & --- & \penyanggaKerjaByte{} & \penyanggaKerjaByte{} & \texttt{ekspor\_bobot.py} \\
-Waktu inferensi p95 (ms) & --- & --- & \latensiPsembilanlimaMs{} & \texttt{ringkasan\_m4.json} \\
-Selisih keluaran maks. & --- & \qEnambelasSelisihMaks{} & \papanSelisihMaks{} & \texttt{uji\_acuan\_papan.csv} \\
-Beda label vs Python f32 & --- & \qEnambelasBedaLabel{}/4364 & \papanBedaLabel{}/100 & \texttt{uji\_acuan\_papan.csv} \\
+Macro-F1 (B8--B10) & \ujiGabLogregF{} & \ujiGabLogregF{} & --- & \path{kuantisasi_simulasi.json} \\
+Ukuran bobot+skaler (B) & --- & \ukuranBobotByte{} & \ukuranBobotByte{} & \path{ekspor_bobot.py} \\
+Penyangga kerja (B) & --- & \penyanggaKerjaByte{} & \penyanggaKerjaByte{} & \path{ekspor_bobot.py} \\
+Waktu inferensi p95 (ms) & --- & --- & \latensiPsembilanlimaMs{} & \path{ringkasan_m4.json} \\
+Selisih keluaran maks. & --- & \qEnambelasSelisihMaks{} & \papanSelisihMaks{} & \path{uji_acuan_papan.csv} \\
+Beda label vs Python f32 & --- & \qEnambelasBedaLabel{}/4364 & \papanBedaLabel{}/100 & \path{uji_acuan_papan.csv} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -102,13 +104,13 @@ Beda label vs Python f32 & --- & \qEnambelasBedaLabel{}/4364 & \papanBedaLabel{}
 \section{Pengujian dan Bukti}
 Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
 \begin{itemize}[leftmargin=*]
-  \item \textbf{T-DAT-01..03 (LULUS):} \texttt{data/checksums.sha256}, \texttt{data/kartu\_data\_D2.md}, \texttt{hasil/ringkasan\_inspeksi\_data.json}.
-  \item \textbf{T-VAL-01..04 (LULUS):} \texttt{hasil/manifes\_uji.json} (commit \texttt{7cf1c10}), \texttt{tools/uji\_praproses.py}, \texttt{hasil/metrik\_P2.json} vs \texttt{metrik\_P2\_jalan2.json}.
-  \item \textbf{T-MOD-01..03 (LULUS):} \texttt{hasil/skor\_per\_lipatan.csv}, \texttt{hasil/kuantisasi\_simulasi.json}.
-  \item \textbf{T-INF-01..03 (LULUS):} \texttt{hasil/vektor\_acuan.csv}, \texttt{hasil/uji\_acuan\_papan.csv}, \texttt{hasil/waktu\_inferensi.csv}.
-  \item \textbf{T-RPL-01 (LULUS):} \texttt{hasil/replay\_hasil.csv} (\replayJumlahBaris{} baris, muatan maks \replayPayloadMaksB{}~byte $\le 4096$~byte).
-  \item \textbf{T-OTA-01..07 (LULUS DI PAPAN + SPI FLASH):} \texttt{hasil/ota\_status\_T-OTA-01.log} s.d. \texttt{T-OTA-07.log} serta bukti penulisan partisi pasif nyata \texttt{ota\_1} (3~MiB) dan verifikasi \texttt{SHA-256} perangkat keras (\texttt{hasil/ringkasan\_m5\_m6.json}, \texttt{t\_ota\_07\_idempoten\_sha256\_cocok=true}, \texttt{t\_ota\_02\_hash\_salah\_ditolak=true}); uji kampanye OTA melalui broker 5C dan \textit{reboot} \textit{watchdog} ujung ke ujung berstatus menunggu integrasi 5C.
-  \item \textbf{T-MQTT-01..06:} \texttt{T-MQTT-02} \& \texttt{05} lulus lokal (\texttt{hasil/ringkasan\_m5\_m6.json}); \texttt{T-MQTT-01, 03, 06} dan integrasi \texttt{I1--I6} berstatus \textbf{BELUM} menunggu broker Kelas 5C \cite{mqtt5_oasis}.
+  \item \textbf{T-DAT-01..03 (LULUS):} \path{data/checksums.sha256}, \path{data/kartu_data_D2.md}, \path{hasil/ringkasan_inspeksi_data.json}.
+  \item \textbf{T-VAL-01..04 (LULUS):} \path{hasil/manifes_uji.json} (commit \texttt{7cf1c10}), \path{tools/uji_praproses.py}, \path{hasil/metrik_P2.json} vs \path{hasil/metrik_P2_jalan2.json}.
+  \item \textbf{T-MOD-01..03 (LULUS):} \path{hasil/skor_per_lipatan.csv}, \path{hasil/kuantisasi_simulasi.json}.
+  \item \textbf{T-INF-01..03 (LULUS):} \path{hasil/vektor_acuan.csv}, \path{hasil/uji_acuan_papan.csv}, \path{hasil/waktu_inferensi.csv}.
+  \item \textbf{T-RPL-01 (LULUS):} \path{hasil/replay_hasil.csv} (\replayJumlahBaris{} baris, muatan maks \replayPayloadMaksB{}~byte $\le 4096$~byte).
+  \item \textbf{T-OTA-01..07 (LULUS DI PAPAN + SPI FLASH):} \path{hasil/ota_status_T-OTA-01.log} s.d. \path{T-OTA-07.log} serta bukti penulisan partisi pasif nyata \texttt{ota\_1} (3~MiB) dan verifikasi \texttt{SHA-256} perangkat keras pada \path{hasil/ringkasan_m5_m6.json} (idempoten cocok dan hash salah ditolak); uji kampanye OTA melalui broker 5C dan \textit{reboot} \textit{watchdog} ujung ke ujung menunggu integrasi 5C.
+  \item \textbf{T-MQTT-01..06:} \texttt{T-MQTT-02} \& \texttt{05} lulus lokal (\path{hasil/ringkasan_m5_m6.json}); stack Wi-Fi/TCP/MQTT nyata (\path{firmware/src/jaringan.rs}) terkompilasi dan siap \texttt{.env}; uji broker \texttt{T-MQTT-01, 03, 06} dan integrasi \texttt{I1--I6} berstatus \textbf{BELUM} menunggu broker Kelas 5C \cite{mqtt5_oasis}.
   \item \textbf{T-LIV-01 (TIDAK DIJALANKAN):} tidak menggunakan perangkat keras sensor gas dan ADC eksternal.
 \end{itemize}
 
