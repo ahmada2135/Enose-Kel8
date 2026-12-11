@@ -9,7 +9,8 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 - **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
 - **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`)
 - **Anggota & Pembagian Kerja:**
-  - [ISI NAMA & NRP] — [ISI PERAN SEBENARNYA]
+  - **Khusul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX & gnuplot.
+  - **Galen Zahid Wajendra** (NRP `2042241044`) — Perancangan kontrak MQTT/OTA v1.0 & penerbit tiruan (M2), firmware Embedded Rust Jalur A (`esp-hal`, inferensi papan, Wi-Fi/MQTT, partisi SPI Flash A/B OTA, mode `replay`) (M4–M6), serta pengujian perangkat & integrasi 5C.
 
 ## 2. Perintah Build dan Kompilasi
 ### Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy`)
@@ -58,7 +59,6 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
 - Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2) dan uji integrasi ujung ke ujung I1–I6 + Berita Acara Integrasi.
-- Pengisian nama & NRP anggota kelompok pada `README.md` dan `dok/laporan.tex`.
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
