@@ -1,0 +1,4 @@
+# jarak_batch jarak_bulan mlp_macro_f1 logreg_macro_f1 mlp_bal_acc logreg_bal_acc
+1 1.5 0.920363 0.863517 0.918081 0.856533
+2 6.0 0.753424 0.601342 0.817804 0.660474
+3 15.0 0.685398 0.608378 0.680000 0.619722

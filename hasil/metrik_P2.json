@@ -1,0 +1,953 @@
+{
+  "schema_version": "1.0",
+  "tugas": "P2",
+  "dataset": "D2",
+  "seed": 20262027,
+  "manifes_uji_sha256": "c52e2115b931790e6cb967b0b45d7ccc9781c047b2f79906ba71bb5b8de40bd8",
+  "model_utama_terpilih_dari_cv_luar": "logreg",
+  "anggaran_memori": {
+    "bobot_maks_byte": 32768,
+    "penyangga_kerja_maks_byte": 8192,
+    "model_utama": {
+      "model_id": "P2-logreg-128x6-v1",
+      "estimasi_bobot_int8_byte": 1816,
+      "estimasi_penyangga_kerja_byte": 536,
+      "sha256": "164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b"
+    }
+  },
+  "nested_cv_luar_B3_B7": {
+    "per_lipatan": [
+      {
+        "lipatan": 1,
+        "batch_latih": [
+          1,
+          2
+        ],
+        "batch_uji": 3,
+        "bulan_uji": "11-13",
+        "jarak_bulan_dari_batch_latih_terakhir": 5.2,
+        "logreg_C": 0.1,
+        "logreg_macro_f1": 0.778271,
+        "logreg_balanced_acc": 0.822561,
+        "logreg_accuracy": 0.802018,
+        "mlp_alpha": 5.0,
+        "mlp_macro_f1": 0.767423,
+        "mlp_balanced_acc": 0.799711,
+        "mlp_accuracy": 0.786255
+      },
+      {
+        "lipatan": 2,
+        "batch_latih": [
+          1,
+          2,
+          3
+        ],
+        "batch_uji": 4,
+        "bulan_uji": "14-15",
+        "jarak_bulan_dari_batch_latih_terakhir": 2.5,
+        "logreg_C": 10.0,
+        "logreg_macro_f1": 0.758499,
+        "logreg_balanced_acc": 0.822578,
+        "logreg_accuracy": 0.732919,
+        "mlp_alpha": 5.0,
+        "mlp_macro_f1": 0.773439,
+        "mlp_balanced_acc": 0.845,
+        "mlp_accuracy": 0.776398
+      },
+      {
+        "lipatan": 3,
+        "batch_latih": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "batch_uji": 5,
+        "bulan_uji": "16",
+        "jarak_bulan_dari_batch_latih_terakhir": 1.5,
+        "logreg_C": 10.0,
+        "logreg_macro_f1": 0.980111,
+        "logreg_balanced_acc": 0.979303,
+        "logreg_accuracy": 0.979695,
+        "mlp_alpha": 5.0,
+        "mlp_macro_f1": 0.980656,
+        "mlp_balanced_acc": 0.980476,
+        "mlp_accuracy": 0.979695
+      },
+      {
+        "lipatan": 4,
+        "batch_latih": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "batch_uji": 6,
+        "bulan_uji": "17-20",
+        "jarak_bulan_dari_batch_latih_terakhir": 2.5,
+        "logreg_C": 10.0,
+        "logreg_macro_f1": 0.685384,
+        "logreg_balanced_acc": 0.811835,
+        "logreg_accuracy": 0.791304,
+        "mlp_alpha": 5.0,
+        "mlp_macro_f1": 0.623368,
+        "mlp_balanced_acc": 0.78348,
+        "mlp_accuracy": 0.73913
+      },
+      {
+        "lipatan": 5,
+        "batch_latih": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "batch_uji": 7,
+        "bulan_uji": "21",
+        "jarak_bulan_dari_batch_latih_terakhir": 2.5,
+        "logreg_C": 10.0,
+        "logreg_macro_f1": 0.83852,
+        "logreg_balanced_acc": 0.865296,
+        "logreg_accuracy": 0.849986,
+        "mlp_alpha": 1.0,
+        "mlp_macro_f1": 0.847689,
+        "mlp_balanced_acc": 0.854529,
+        "mlp_accuracy": 0.842236
+      }
+    ],
+    "logreg_macro_f1_rerata": 0.808157,
+    "logreg_macro_f1_sd": 0.098917,
+    "logreg_balanced_acc_rerata": 0.860315,
+    "mlp_macro_f1_rerata": 0.798515,
+    "mlp_macro_f1_sd": 0.116504,
+    "mlp_balanced_acc_rerata": 0.852639
+  },
+  "penyetelan_final_B1_B7": {
+    "logreg_C_terpilih": 10.0,
+    "logreg_jejak_dalam": [
+      {
+        "hp": 0.01,
+        "rerata_macro_f1_dalam": 0.794394
+      },
+      {
+        "hp": 0.1,
+        "rerata_macro_f1_dalam": 0.797478
+      },
+      {
+        "hp": 1.0,
+        "rerata_macro_f1_dalam": 0.793354
+      },
+      {
+        "hp": 10.0,
+        "rerata_macro_f1_dalam": 0.81868
+      }
+    ],
+    "mlp_alpha_terpilih": 1.0,
+    "mlp_jejak_dalam": [
+      {
+        "hp": 0.05,
+        "rerata_macro_f1_dalam": 0.771276
+      },
+      {
+        "hp": 0.2,
+        "rerata_macro_f1_dalam": 0.780426
+      },
+      {
+        "hp": 1.0,
+        "rerata_macro_f1_dalam": 0.788511
+      },
+      {
+        "hp": 5.0,
+        "rerata_macro_f1_dalam": 0.780037
+      }
+    ]
+  },
+  "uji_beku_B8_B10_per_jarak": [
+    {
+      "batch_uji": 8,
+      "bulan": "22-23",
+      "jarak_batch": 1,
+      "jarak_bulan": 1.5,
+      "jumlah_sampel": 294,
+      "logreg": {
+        "macro_f1": 0.863517,
+        "balanced_accuracy": 0.856533,
+        "accuracy": 0.891156,
+        "jumlah_sampel": 294,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 0.96,
+            "recall": 0.8,
+            "f1": 0.872727,
+            "dukungan": 30
+          },
+          "etilena": {
+            "presisi": 1.0,
+            "recall": 0.833333,
+            "f1": 0.909091,
+            "dukungan": 30
+          },
+          "amonia": {
+            "presisi": 0.8125,
+            "recall": 0.65,
+            "f1": 0.722222,
+            "dukungan": 40
+          },
+          "asetaldehida": {
+            "presisi": 0.885714,
+            "recall": 0.939394,
+            "f1": 0.911765,
+            "dukungan": 33
+          },
+          "aseton": {
+            "presisi": 0.902597,
+            "recall": 0.972028,
+            "f1": 0.936027,
+            "dukungan": 143
+          },
+          "toluena": {
+            "presisi": 0.73913,
+            "recall": 0.944444,
+            "f1": 0.829268,
+            "dukungan": 18
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            24,
+            0,
+            0,
+            2,
+            0,
+            4
+          ],
+          [
+            0,
+            25,
+            5,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            26,
+            0,
+            14,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            31,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            1,
+            139,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            17
+          ]
+        ]
+      },
+      "mlp": {
+        "macro_f1": 0.920363,
+        "balanced_accuracy": 0.918081,
+        "accuracy": 0.935374,
+        "jumlah_sampel": 294,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 0.9375,
+            "recall": 1.0,
+            "f1": 0.967742,
+            "dukungan": 30
+          },
+          "etilena": {
+            "presisi": 1.0,
+            "recall": 0.933333,
+            "f1": 0.965517,
+            "dukungan": 30
+          },
+          "amonia": {
+            "presisi": 1.0,
+            "recall": 0.675,
+            "f1": 0.80597,
+            "dukungan": 40
+          },
+          "asetaldehida": {
+            "presisi": 0.941176,
+            "recall": 0.969697,
+            "f1": 0.955224,
+            "dukungan": 33
+          },
+          "aseton": {
+            "presisi": 0.927632,
+            "recall": 0.986014,
+            "f1": 0.955932,
+            "dukungan": 143
+          },
+          "toluena": {
+            "presisi": 0.809524,
+            "recall": 0.944444,
+            "f1": 0.871795,
+            "dukungan": 18
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            30,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            28,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            27,
+            0,
+            9,
+            4
+          ],
+          [
+            1,
+            0,
+            0,
+            32,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            1,
+            141,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            17
+          ]
+        ]
+      }
+    },
+    {
+      "batch_uji": 9,
+      "bulan": "24,30",
+      "jarak_batch": 2,
+      "jarak_bulan": 6.0,
+      "jumlah_sampel": 470,
+      "logreg": {
+        "macro_f1": 0.601342,
+        "balanced_accuracy": 0.660474,
+        "accuracy": 0.644681,
+        "jumlah_sampel": 470,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 1.0,
+            "recall": 0.131148,
+            "f1": 0.231884,
+            "dukungan": 61
+          },
+          "etilena": {
+            "presisi": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "dukungan": 55
+          },
+          "amonia": {
+            "presisi": 0.925234,
+            "recall": 0.99,
+            "f1": 0.956522,
+            "dukungan": 100
+          },
+          "asetaldehida": {
+            "presisi": 0.315789,
+            "recall": 0.96,
+            "f1": 0.475248,
+            "dukungan": 75
+          },
+          "aseton": {
+            "presisi": 0.985507,
+            "recall": 0.871795,
+            "f1": 0.92517,
+            "dukungan": 78
+          },
+          "toluena": {
+            "presisi": 0.333333,
+            "recall": 0.009901,
+            "f1": 0.019231,
+            "dukungan": 101
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            8,
+            0,
+            0,
+            53,
+            0,
+            0
+          ],
+          [
+            0,
+            55,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            99,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            72,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            5,
+            3,
+            68,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            100,
+            0,
+            1
+          ]
+        ]
+      },
+      "mlp": {
+        "macro_f1": 0.753424,
+        "balanced_accuracy": 0.817804,
+        "accuracy": 0.770213,
+        "jumlah_sampel": 470,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 0.968254,
+            "recall": 1.0,
+            "f1": 0.983871,
+            "dukungan": 61
+          },
+          "etilena": {
+            "presisi": 0.982143,
+            "recall": 1.0,
+            "f1": 0.990991,
+            "dukungan": 55
+          },
+          "amonia": {
+            "presisi": 0.970874,
+            "recall": 1.0,
+            "f1": 0.985222,
+            "dukungan": 100
+          },
+          "asetaldehida": {
+            "presisi": 0.425287,
+            "recall": 0.986667,
+            "f1": 0.594378,
+            "dukungan": 75
+          },
+          "aseton": {
+            "presisi": 0.986111,
+            "recall": 0.910256,
+            "f1": 0.946667,
+            "dukungan": 78
+          },
+          "toluena": {
+            "presisi": 0.5,
+            "recall": 0.009901,
+            "f1": 0.019417,
+            "dukungan": 101
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            61,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            55,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            100,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            74,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            3,
+            2,
+            71,
+            1
+          ],
+          [
+            2,
+            0,
+            0,
+            98,
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "batch_uji": 10,
+      "bulan": "36",
+      "jarak_batch": 3,
+      "jarak_bulan": 15.0,
+      "jumlah_sampel": 3600,
+      "logreg": {
+        "macro_f1": 0.608378,
+        "balanced_accuracy": 0.619722,
+        "accuracy": 0.619722,
+        "jumlah_sampel": 3600,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 0.406657,
+            "recall": 0.936667,
+            "f1": 0.567104,
+            "dukungan": 600
+          },
+          "etilena": {
+            "presisi": 0.975309,
+            "recall": 0.79,
+            "f1": 0.872928,
+            "dukungan": 600
+          },
+          "amonia": {
+            "presisi": 0.529954,
+            "recall": 0.191667,
+            "f1": 0.281518,
+            "dukungan": 600
+          },
+          "asetaldehida": {
+            "presisi": 0.508353,
+            "recall": 0.355,
+            "f1": 0.418057,
+            "dukungan": 600
+          },
+          "aseton": {
+            "presisi": 0.825368,
+            "recall": 0.748333,
+            "f1": 0.784965,
+            "dukungan": 600
+          },
+          "toluena": {
+            "presisi": 0.757246,
+            "recall": 0.696667,
+            "f1": 0.725694,
+            "dukungan": 600
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            562,
+            0,
+            19,
+            0,
+            7,
+            12
+          ],
+          [
+            30,
+            474,
+            1,
+            37,
+            58,
+            0
+          ],
+          [
+            411,
+            12,
+            115,
+            31,
+            30,
+            1
+          ],
+          [
+            333,
+            0,
+            0,
+            213,
+            0,
+            54
+          ],
+          [
+            0,
+            0,
+            82,
+            2,
+            449,
+            67
+          ],
+          [
+            46,
+            0,
+            0,
+            136,
+            0,
+            418
+          ]
+        ]
+      },
+      "mlp": {
+        "macro_f1": 0.685398,
+        "balanced_accuracy": 0.68,
+        "accuracy": 0.68,
+        "jumlah_sampel": 3600,
+        "kelas_absen": [],
+        "per_kelas": {
+          "etanol": {
+            "presisi": 0.7,
+            "recall": 0.42,
+            "f1": 0.525,
+            "dukungan": 600
+          },
+          "etilena": {
+            "presisi": 0.851724,
+            "recall": 0.823333,
+            "f1": 0.837288,
+            "dukungan": 600
+          },
+          "amonia": {
+            "presisi": 0.993464,
+            "recall": 0.76,
+            "f1": 0.86119,
+            "dukungan": 600
+          },
+          "asetaldehida": {
+            "presisi": 0.443995,
+            "recall": 0.548333,
+            "f1": 0.490679,
+            "dukungan": 600
+          },
+          "aseton": {
+            "presisi": 0.815589,
+            "recall": 0.715,
+            "f1": 0.761989,
+            "dukungan": 600
+          },
+          "toluena": {
+            "presisi": 0.522484,
+            "recall": 0.813333,
+            "f1": 0.636245,
+            "dukungan": 600
+          }
+        },
+        "matriks_kerancuan": [
+          [
+            252,
+            0,
+            0,
+            239,
+            6,
+            103
+          ],
+          [
+            12,
+            494,
+            1,
+            26,
+            66,
+            1
+          ],
+          [
+            1,
+            85,
+            456,
+            33,
+            25,
+            0
+          ],
+          [
+            39,
+            1,
+            0,
+            329,
+            0,
+            231
+          ],
+          [
+            56,
+            0,
+            2,
+            2,
+            429,
+            111
+          ],
+          [
+            0,
+            0,
+            0,
+            112,
+            0,
+            488
+          ]
+        ]
+      }
+    }
+  ],
+  "uji_beku_B8_B10_gabungan": {
+    "logreg": {
+      "macro_f1": 0.640157,
+      "balanced_accuracy": 0.640743,
+      "accuracy": 0.640697,
+      "jumlah_sampel": 4364,
+      "kelas_absen": [],
+      "per_kelas": {
+        "etanol": {
+          "presisi": 0.419788,
+          "recall": 0.859624,
+          "f1": 0.564103,
+          "dukungan": 691
+        },
+        "etilena": {
+          "presisi": 0.978799,
+          "recall": 0.808759,
+          "f1": 0.885691,
+          "dukungan": 685
+        },
+        "amonia": {
+          "presisi": 0.674157,
+          "recall": 0.324324,
+          "f1": 0.437956,
+          "dukungan": 740
+        },
+        "asetaldehida": {
+          "presisi": 0.463343,
+          "recall": 0.446328,
+          "f1": 0.454676,
+          "dukungan": 708
+        },
+        "aseton": {
+          "presisi": 0.85528,
+          "recall": 0.799026,
+          "f1": 0.826196,
+          "dukungan": 821
+        },
+        "toluena": {
+          "presisi": 0.754325,
+          "recall": 0.606398,
+          "f1": 0.672321,
+          "dukungan": 719
+        }
+      },
+      "matriks_kerancuan": [
+        [
+          594,
+          0,
+          19,
+          55,
+          7,
+          16
+        ],
+        [
+          30,
+          554,
+          6,
+          37,
+          58,
+          0
+        ],
+        [
+          411,
+          12,
+          240,
+          31,
+          45,
+          1
+        ],
+        [
+          334,
+          0,
+          3,
+          316,
+          1,
+          54
+        ],
+        [
+          0,
+          0,
+          88,
+          6,
+          656,
+          71
+        ],
+        [
+          46,
+          0,
+          0,
+          237,
+          0,
+          436
+        ]
+      ]
+    },
+    "mlp": {
+      "macro_f1": 0.712718,
+      "balanced_accuracy": 0.704245,
+      "accuracy": 0.70692,
+      "jumlah_sampel": 4364,
+      "kelas_absen": [],
+      "per_kelas": {
+        "etanol": {
+          "presisi": 0.753846,
+          "recall": 0.496382,
+          "f1": 0.598604,
+          "dukungan": 691
+        },
+        "etilena": {
+          "presisi": 0.868976,
+          "recall": 0.842336,
+          "f1": 0.855448,
+          "dukungan": 685
+        },
+        "amonia": {
+          "presisi": 0.989813,
+          "recall": 0.787838,
+          "f1": 0.877351,
+          "dukungan": 740
+        },
+        "asetaldehida": {
+          "presisi": 0.458377,
+          "recall": 0.614407,
+          "f1": 0.525045,
+          "dukungan": 708
+        },
+        "aseton": {
+          "presisi": 0.854667,
+          "recall": 0.780755,
+          "f1": 0.816041,
+          "dukungan": 821
+        },
+        "toluena": {
+          "presisi": 0.528736,
+          "recall": 0.703755,
+          "f1": 0.603819,
+          "dukungan": 719
+        }
+      },
+      "matriks_kerancuan": [
+        [
+          343,
+          0,
+          0,
+          239,
+          6,
+          103
+        ],
+        [
+          12,
+          577,
+          1,
+          26,
+          68,
+          1
+        ],
+        [
+          1,
+          85,
+          583,
+          33,
+          34,
+          4
+        ],
+        [
+          40,
+          1,
+          0,
+          435,
+          1,
+          231
+        ],
+        [
+          57,
+          1,
+          5,
+          5,
+          641,
+          112
+        ],
+        [
+          2,
+          0,
+          0,
+          211,
+          0,
+          506
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+jarak_batch,jarak_bulan,batch_uji,jumlah_sampel,mlp_macro_f1,mlp_balanced_acc,logreg_macro_f1,logreg_balanced_acc
+1,1.5,B8,294,0.920363,0.918081,0.863517,0.856533
+2,6.0,B9,470,0.753424,0.817804,0.601342,0.660474
+3,15.0,B10,3600,0.685398,0.68,0.608378,0.619722

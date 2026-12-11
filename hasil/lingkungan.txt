@@ -1,8 +1,14 @@
-﻿Python: Python 3.12.10
+﻿Python (.venv): Python 3.12.10
 Rust (esp): rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)
 espflash: espflash 4.5.0
 gnuplot: gnuplot 6.0 patchlevel 4
---- pip freeze ---
-lxml==6.1.3
-python-docx==1.2.0
-typing_extensions==4.16.0
+--- .venv pip freeze ---
+cloudpickle==3.1.3
+joblib==1.6.0
+narwhals==2.31.0
+numpy==2.5.5
+paho-mqtt==2.2.0
+PyYAML==6.0.4
+scikit-learn==1.10.0
+scipy==1.18.1
+threadpoolctl==3.8.0
