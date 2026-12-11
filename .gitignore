@@ -34,8 +34,10 @@ dok/*.fls
 dok/*.fdb_latexmk
 dok/*.synctex.gz
 
-# OS / Editor / Arsip penyerahan terkemas
+# OS / Editor / Arsip penyerahan terkemas & ekspor Overleaf
 .DS_Store
 Thumbs.db
 .vscode/
 IoT5_*.zip
+overleaf_draft/
+overleaf_draft.zip

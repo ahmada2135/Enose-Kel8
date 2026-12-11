@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-DIR_DIABAIKAN = {".git", ".venv", "venv", "__pycache__", "target", "raw"}
+DIR_DIABAIKAN = {".git", ".venv", "venv", "__pycache__", "target", "raw", "overleaf_draft"}
 BERKAS_DIABAIKAN = {
     ".env",
     ".env.local",
