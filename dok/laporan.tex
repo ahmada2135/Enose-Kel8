@@ -26,7 +26,7 @@
 \maketitle
 
 \section{Ringkasan}
-Kelompok 2 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas menggunakan papan ESP32-S3 (revisi v0.2, Flash 16~MB) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tugas pemodelan yang dikerjakan adalah \textbf{P2} pada himpunan data \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2) \cite{uci_d2_drift,vergara2012drift,rodriguezlujan2014calibration}.
+Kelompok 2 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas menggunakan papan ESP32-S3 (revisi v0.2, Flash 16~MB, SRAM internal 512~KB merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tugas pemodelan yang dikerjakan adalah \textbf{P2} pada himpunan data \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2) \cite{uci_d2_drift,vergara2012drift,rodriguezlujan2014calibration}.
 
 Seluruh angka pada laporan ini ditelusuri ke berkas keluaran pengujian di direktori \texttt{hasil/} melalui \texttt{dok/nilai.tex}. Tahap M1--M4 serta pengujian lokal mode \texttt{replay} dan mesin keadaan 10-\textit{state} OTA di ESP32-S3 telah lulus; integrasi broker MQTT langsung bersama pasangan Kelas 5C berstatus terbuka menunggu alamat broker dari Kelas 5C, dan mode \texttt{live} tidak dijalankan karena penugasan tidak menggunakan sensor gas dan ADC eksternal.
 
@@ -50,6 +50,8 @@ Pada lingkar luar CV bersarang (B3--B7; \texttt{toluena} absen pada B3--B5 sehin
 \label{gbr:skorlipatan}
 \end{figure}
 
+\input{tabel_per_lipatan}
+
 Pada himpunan uji beku B8--B10, pergeseran sensor (\textit{drift}) terlihat jelas seiring bertambahnya jarak waktu dari B7 (Gambar~\ref{gbr:jarakbatch}): Macro-F1 Regresi Logistik turun dari \ujiBdelapanLogregF{} (B8, +1,5~bulan) menjadi \ujiBsembilanLogregF{} (B9, +6,0~bulan) dan \ujiBsepuluhLogregF{} (B10, +15,0~bulan), sementara MLP pembanding mencapai \ujiBdelapanMlpF{}, \ujiBsembilanMlpF{}, dan \ujiBsepuluhMlpF{}. Gabungan B8--B10 Regresi Logistik menghasilkan Macro-F1 \ujiGabLogregF{} dan Balanced Acc \ujiGabLogregBal{} (\texttt{hasil/matriks\_kerancuan.csv}).
 
 \begin{figure}[htbp]
@@ -58,6 +60,9 @@ Pada himpunan uji beku B8--B10, pergeseran sensor (\textit{drift}) terlihat jela
 \caption[Kinerja terhadap jarak waktu batch uji]{Penurunan Macro-F1 pada himpunan uji beku B8--B10 terhadap jarak bulan dari B7. Sumber data: \texttt{dat/skor\_jarak\_batch.dat}; skrip: \texttt{gnuplot/skor\_jarak\_batch.gp}.}
 \label{gbr:jarakbatch}
 \end{figure}
+
+\input{tabel_per_kelas}
+\input{tabel_matriks_kerancuan}
 
 Tabel~\ref{tbl:kuantisasi} merangkum dampak kuantisasi dan pengujian langsung di ESP32-S3 (CPU 240~MHz, \textit{cache} panas, 100 vektor acuan termasuk kasus ekstrem dan kelas terjarang, 1.000 pengulangan waktu inferensi). Distribusi waktu inferensi disajikan pada Gambar~\ref{gbr:waktucdf}.
 
@@ -86,6 +91,13 @@ Beda label vs Python f32 & --- & \qEnambelasBedaLabel{}/4364 & \papanBedaLabel{}
 \label{gbr:waktucdf}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{gbr/ota_timeline.pdf}
+\caption[Diagram urutan transisi keadaan uji OTA]{Urutan transisi keadaan uji lokal klien OTA (T-OTA-01 s.d. T-OTA-07) di ESP32-S3. Sumber data: \texttt{dat/ota\_timeline.dat}; skrip: \texttt{gnuplot/ota\_timeline.gp}.}
+\label{gbr:otatimeline}
+\end{figure}
+
 \section{Pengujian dan Bukti}
 Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
 \begin{itemize}[leftmargin=*]
@@ -94,7 +106,7 @@ Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
   \item \textbf{T-MOD-01..03 (LULUS):} \texttt{hasil/skor\_per\_lipatan.csv}, \texttt{hasil/kuantisasi\_simulasi.json}.
   \item \textbf{T-INF-01..03 (LULUS):} \texttt{hasil/vektor\_acuan.csv}, \texttt{hasil/uji\_acuan\_papan.csv}, \texttt{hasil/waktu\_inferensi.csv}.
   \item \textbf{T-RPL-01 (LULUS):} \texttt{hasil/replay\_hasil.csv} (\replayJumlahBaris{} baris, muatan maks \replayPayloadMaksB{}~byte $\le 4096$~byte).
-  \item \textbf{T-OTA-01..07 (LULUS LOKAL DI PAPAN):} \texttt{hasil/ota\_status\_T-OTA-01.log} s.d. \texttt{T-OTA-07.log} (menunggu uji broker ujung ke ujung dengan 5C).
+  \item \textbf{T-OTA-01..07 (LULUS DI PAPAN + SPI FLASH):} \texttt{hasil/ota\_status\_T-OTA-01.log} s.d. \texttt{T-OTA-07.log} serta bukti penulisan partisi pasif nyata \texttt{ota\_1} (3~MiB) dan verifikasi \texttt{SHA-256} perangkat keras (\texttt{hasil/ringkasan\_m5\_m6.json}, \texttt{t\_ota\_07\_idempoten\_sha256\_cocok=true}, \texttt{t\_ota\_02\_hash\_salah\_ditolak=true}); uji kampanye OTA melalui broker 5C dan \textit{reboot} \textit{watchdog} ujung ke ujung berstatus menunggu integrasi 5C.
   \item \textbf{T-MQTT-01..06:} \texttt{T-MQTT-02} \& \texttt{05} lulus lokal (\texttt{hasil/ringkasan\_m5\_m6.json}); \texttt{T-MQTT-01, 03, 06} dan integrasi \texttt{I1--I6} berstatus \textbf{BELUM} menunggu broker Kelas 5C \cite{mqtt5_oasis}.
   \item \textbf{T-LIV-01 (TIDAK DIJALANKAN):} tidak menggunakan perangkat keras sensor gas dan ADC eksternal.
 \end{itemize}
@@ -103,7 +115,7 @@ Ringkasan status matriks pengujian Kelas 5A (Lampiran C):
 \begin{enumerate}[leftmargin=*]
   \item \textbf{Mode \texttt{live} tidak dijalankan} karena penugasan tidak menggunakan larik sensor gas dan ADC eksternal. Seluruh angka kinerja pada mode \texttt{replay} hanya membuktikan kesetaraan inferensi model Python di ESP32-S3, bukan akurasi pengenalan gas nyata di ruangan.
   \item \textbf{Integrasi broker MQTT \& server OTA dengan Kelas 5C} belum dilaksanakan karena alamat broker dan pasangan kelompok 5C belum tersedia saat draf ini disusun.
-  \item \textbf{[PERLU VERIFIKASI]:} nomor revisi dan tanggal unduh lembar data resmi modul ESP32-S3 (belum diunduh dari situs Espressif); serta kompilasi akhir \texttt{pdflatex} (menunggu pemasangan distribusi \TeX{} di lingkungan lokal).
+  \item \textbf{[PERLU VERIFIKASI]:} kompilasi akhir \texttt{pdflatex} (menunggu pemasangan distribusi \TeX{} di lingkungan lokal); serta penulisan flash partisi A/B OTA ujung ke ujung melalui broker Kelas 5C.
 \end{enumerate}
 
 \section{Pernyataan Integritas}

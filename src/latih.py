@@ -25,6 +25,7 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
+import yaml
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 
@@ -37,10 +38,23 @@ from src.praproses import PenskalaStandar
 
 MANIFES_PATH = ROOT / "hasil" / "manifes_uji.json"
 MANIFES_SHA_PATH = ROOT / "hasil" / "manifes_uji.json.sha256"
+KONFIG_PATH = ROOT / "src" / "konfigurasi.yaml"
 
-GRID_LOGREG_C = [0.01, 0.1, 1.0, 10.0]
-GRID_MLP_ALPHA = [0.05, 0.2, 1.0, 5.0]
-MLP_HIDDEN = (32,)
+
+def muat_konfigurasi(path: Path = KONFIG_PATH) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+KONFIG = muat_konfigurasi()
+GRID_LOGREG_C = [float(v) for v in KONFIG["pelatihan"]["logreg_grid_C"]]
+LOGREG_MAX_ITER = int(KONFIG["pelatihan"]["logreg_max_iter"])
+GRID_MLP_ALPHA = [float(v) for v in KONFIG["pelatihan"]["mlp_grid_alpha"]]
+MLP_HIDDEN = tuple(int(v) for v in KONFIG["pelatihan"]["mlp_hidden"])
+MLP_BATCH_SIZE = int(KONFIG["pelatihan"]["mlp_batch_size"])
+MLP_LR = float(KONFIG["pelatihan"]["mlp_lr"])
+MLP_MAX_ITER = int(KONFIG["pelatihan"]["mlp_max_iter"])
+ANGGARAN_BOBOT_BYTE = int(KONFIG["anggaran_memori"]["bobot_maks_byte"])
+ANGGARAN_PENYANGGA_BYTE = int(KONFIG["anggaran_memori"]["penyangga_kerja_maks_byte"])
 
 
 def verifikasi_manifes() -> dict:
@@ -54,7 +68,7 @@ def verifikasi_manifes() -> dict:
 def latih_logreg(X_tr: np.ndarray, y_tr: np.ndarray, C: float, seed: int) -> LogisticRegression:
     clf = LogisticRegression(
         C=C,
-        max_iter=1000,
+        max_iter=LOGREG_MAX_ITER,
         random_state=seed,
         class_weight="balanced",
     )
@@ -68,9 +82,9 @@ def latih_mlp(X_tr: np.ndarray, y_tr: np.ndarray, alpha: float, seed: int) -> ML
         activation="relu",
         solver="adam",
         alpha=alpha,
-        batch_size=128,
-        learning_rate_init=1e-3,
-        max_iter=250,
+        batch_size=MLP_BATCH_SIZE,
+        learning_rate_init=MLP_LR,
+        max_iter=MLP_MAX_ITER,
         tol=1e-4,
         n_iter_no_change=15,
         early_stopping=False,
@@ -333,9 +347,9 @@ def main() -> int:
             ROOT / "hasil" / "model_P2.json",
         )
         model_info["sha256"] = sha_model
-        # Pastikan mematuhi anggaran memori (T-MOD-03)
-        assert model_info["estimasi_bobot_int8_byte"] <= 32768, "Melebihi anggaran bobot 32 KiB!"
-        assert model_info["estimasi_penyangga_kerja_byte"] <= 8192, "Melebihi anggaran penyangga 8 KiB!"
+        # Pastikan mematuhi anggaran memori dari src/konfigurasi.yaml (T-MOD-03)
+        assert model_info["estimasi_bobot_int8_byte"] <= ANGGARAN_BOBOT_BYTE, "Melebihi anggaran bobot!"
+        assert model_info["estimasi_penyangga_kerja_byte"] <= ANGGARAN_PENYANGGA_BYTE, "Melebihi anggaran penyangga!"
 
         # Simpan CSV & DAT untuk gnuplot
         csv_lipatan = ROOT / "hasil" / "skor_per_lipatan.csv"
@@ -421,8 +435,8 @@ def main() -> int:
         "manifes_uji_sha256": manifes_sha,
         "model_utama_terpilih_dari_cv_luar": model_utama,
         "anggaran_memori": {
-            "bobot_maks_byte": 32768,
-            "penyangga_kerja_maks_byte": 8192,
+            "bobot_maks_byte": ANGGARAN_BOBOT_BYTE,
+            "penyangga_kerja_maks_byte": ANGGARAN_PENYANGGA_BYTE,
             "model_utama": model_info,
         },
         "nested_cv_luar_B3_B7": {

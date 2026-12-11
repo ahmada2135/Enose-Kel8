@@ -1,14 +1,17 @@
 {
   "schema_version": "1.0",
-  "catatan": "Pengujian lokal pada ESP32-S3 sebelum integrasi broker Kelas 5C (mode replay & mesin keadaan OTA).",
+  "catatan": "Pengujian pada ESP32-S3: mode replay 100 cuplikan, penulisan partisi SPI Flash pasif ota_1 + SHA-256 nyata (T-OTA-02/07), dan verifikasi 10 keadaan mesin OTA (T-OTA-01..07).",
   "replay_jumlah_baris": 100,
   "replay_cocok_label_acuan": 73,
   "replay_payload_bytes_maks": 525,
   "replay_lulus_batas_4096B": true,
+  "ota_flash_hardware_checks": [
+    "OTA_FLASH_CHECK,status=OK,slot_aktif=A(ota_0),slot_pasif=B(ota_1),ukuran_slot_pasif=3145728,t_ota_07_idempoten_sha256_cocok=true,t_ota_02_hash_salah_ditolak=true,sha256_prefix=49cf3494"
+  ],
   "mqtt_checks": [
     "MQTT_CHECK,connect_lwt_bytes=303,lwt_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-state-000000000\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":0,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"status\":\"offline\",\"alasan\":\"will\",\"slot_aktif\":\"A\"}",
     "MQTT_CHECK,rate_limit_lolos=3,rate_limit_ditahan=3",
-    "MQTT_CHECK,sample_inf_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-inf-000000001\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":2022,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"model_id\":\"P2-logreg-128x6-v1\",\"model_sha256\":\"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b\",\"tugas\":\"klasifikasi\",\"label\":\"toluena\",\"label_idx\":5,\"skor\":[0.055186,0.032210,0.000004,0.133376,0.000093,0.779131],\"nilai\":null,\"nilai_satuan\":null,\"latensi_inferensi_us\":546,\"sumber_cuplikan\":\"D2:replay:000\"}"
+    "MQTT_CHECK,sample_inf_json={\"schema_version\":\"1.0\",\"device_id\":\"g02-b01\",\"msg_id\":\"g02-b01-inf-000000001\",\"ts\":\"1970-01-01T00:00:00Z\",\"ts_sync\":false,\"uptime_ms\":2331,\"fw_version\":\"0.1.0\",\"mode\":\"replay\",\"synthetic\":false,\"model_id\":\"P2-logreg-128x6-v1\",\"model_sha256\":\"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b\",\"tugas\":\"klasifikasi\",\"label\":\"toluena\",\"label_idx\":5,\"skor\":[0.055186,0.032210,0.000004,0.133376,0.000093,0.779131],\"nilai\":null,\"nilai_satuan\":null,\"latensi_inferensi_us\":556,\"sumber_cuplikan\":\"D2:replay:000\"}"
   ],
   "ota_skenario_tercatat": {
     "T-OTA-01": 8,

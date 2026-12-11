@@ -1,7 +1,6 @@
 # Kredensial dan rahasia (WAJIB tidak masuk repositori — Bagian 17.1)
 .env
 .env.local
-src/konfigurasi.yaml
 firmware/src/secrets.rs
 *.pem
 *.key

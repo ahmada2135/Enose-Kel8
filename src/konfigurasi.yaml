@@ -1,0 +1,51 @@
+# Konfigurasi terpusat pelatihan, pra-pemrosesan, kuantisasi, dan anggaran memori
+# Kelompok 2, Kelas 5A — Tugas P2 (Dataset D2: Gas Sensor Array Drift)
+# Tidak memuat kredensial apa pun (kredensial hanya di berkas lokal `.env`).
+
+tugas: "P2"
+dataset: "D2"
+dataset_doi: "10.24432/C5MK6M"
+mode_operasi: "replay"
+seed: 20262027
+
+data:
+  arsip_zip: "data/raw/D2_drift_concentrations.zip"
+  berkas_checksum: "data/checksums.sha256"
+  jumlah_fitur: 128
+  jumlah_kelas: 6
+  nama_kelas:
+    - "etanol"
+    - "etilena"
+    - "amonia"
+    - "asetaldehida"
+    - "aseton"
+    - "toluena"
+
+pembagian:
+  protokol: "leave-one-batch-out-maju"
+  batch_latih: [1, 2, 3, 4, 5, 6, 7]
+  batch_uji: [8, 9, 10]
+
+praproses:
+  skala: "standard"
+  eps: 1.0e-8
+
+pelatihan:
+  logreg_grid_C: [0.01, 0.1, 1.0, 10.0]
+  logreg_max_iter: 1000
+  mlp_hidden: [32]
+  mlp_grid_alpha: [0.05, 0.2, 1.0, 5.0]
+  mlp_batch_size: 128
+  mlp_lr: 0.001
+  mlp_max_iter: 250
+
+kuantisasi:
+  ambang_selisih_skor_maks: 0.05
+  skema_awal: "int8"
+  skema_terpilih: "i16"
+
+anggaran_memori:
+  # Batas rancangan ditetapkan sebelum pelatihan selesai (Bagian 7.3.1)
+  bobot_maks_byte: 32768
+  penyangga_kerja_maks_byte: 8192
+  waktu_inferensi_maks_ms: 10.0

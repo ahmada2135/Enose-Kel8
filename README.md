@@ -31,7 +31,7 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 
 ## 3. Daftar Versi Alat dan Perangkat Keras
 - **Papan:** ESP32-S3 (revisi v0.2, kristal 40 MHz, Flash 16 MB — hasil `espflash board-info`)
-- **Datasheet papan:** [PERLU VERIFIKASI — unduh datasheet resmi modul dan catat nomor revisi + tanggal unduh]
+- **Datasheet papan:** *ESP32-S3 Series Datasheet*, Version 2.2 (Espressif Systems, diakses 2026-12-11, `https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf`) — CPU Xtensa LX7 240 MHz, SRAM internal 512 KB.
 - **Rust (`+esp`):** `rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)`
 - **espflash:** `4.5.0`
 - **Python:** `3.12.10`
@@ -39,7 +39,15 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **Distribusi TeX:** Belum terpasang
 
 ## 4. Peta Berkas Keluaran ke Angka di Laporan
-*(Akan diisi seiring penyelesaian M1–M8.)*
+| Tabel / Gambar / Angka di Laporan | Berkas Sumber Data | Skrip Pembangkit |
+|---|---|---|
+| Seluruh angka makro (`dok/nilai.tex`) | `hasil/metrik_P2.json`, `hasil/kuantisasi_simulasi.json`, `hasil/ringkasan_m4.json`, `hasil/ringkasan_m5_m6.json` | `tools/bangkit_nilai_5a.py` |
+| Tabel 1 (`tabel_per_lipatan.tex`) & Gambar 1 (`skor_per_lipatan.pdf`) | `hasil/skor_per_lipatan.csv`, `dok/dat/skor_per_lipatan.dat` | `src/latih.py`, `dok/gnuplot/skor_per_lipatan.gp` |
+| Gambar 2 (`skor_jarak_batch.pdf`) | `hasil/skor_jarak_batch.csv`, `dok/dat/skor_jarak_batch.dat` | `src/latih.py`, `dok/gnuplot/skor_jarak_batch.gp` |
+| Tabel 2 (`tabel_per_kelas.tex`) & Tabel 3 (`tabel_matriks_kerancuan.tex`) | `hasil/metrik_P2.json`, `hasil/matriks_kerancuan.csv` | `src/latih.py`, `tools/bangkit_nilai_5a.py` |
+| Tabel 4 (Dampak Kuantisasi) | `hasil/kuantisasi_simulasi.json`, `hasil/uji_acuan_papan.csv`, `hasil/ringkasan_m4.json` | `tools/ekspor_bobot.py`, `tools/tangkap_uji_m4.py` |
+| Gambar 3 (`waktu_inferensi_cdf.pdf`) | `hasil/waktu_inferensi.csv`, `dok/dat/waktu_inferensi_cdf.dat` | `tools/tangkap_uji_m4.py`, `dok/gnuplot/waktu_inferensi_cdf.gp` |
+| Gambar 4 (`ota_timeline.pdf`) | `hasil/ota_status_T-OTA-01..07.log`, `dok/dat/ota_timeline.dat` | `tools/tangkap_uji_m5_m6.py`, `dok/gnuplot/ota_timeline.gp` |
 
 ## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
 - Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2).
@@ -50,7 +58,8 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Nomor revisi dan tanggal unduh *datasheet* resmi papan ESP32-S3 yang digunakan.
+- Kompilasi akhir `pdflatex` + `bibtex` (menunggu pemasangan distribusi TeX di lingkungan lokal).
+- Uji integrasi broker MQTT dan OTA ujung ke ujung bersama pasangan Kelas 5C (menunggu alamat broker dari 5C).
 
 ## 7. Pernyataan Kredensial
 Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal yang diabaikan oleh `.gitignore`.

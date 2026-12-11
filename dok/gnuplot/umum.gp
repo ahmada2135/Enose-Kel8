@@ -1,5 +1,5 @@
 # umum.gp -- pengaturan bersama seluruh grafik laporan Kelas 5A (Lampiran D.2.1).
-set terminal pdfcairo enhanced font "Helvetica,10" size 12cm,8cm
+set terminal pdfcairo enhanced font "Arial,10" size 12cm,8cm
 set encoding utf8
 set datafile separator whitespace
 set datafile missing "NA"

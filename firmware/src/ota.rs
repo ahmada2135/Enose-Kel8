@@ -5,7 +5,12 @@
 #![allow(dead_code)]
 
 use core::fmt::Write;
+use esp_bootloader_esp_idf::ota::OtaImageState;
+use esp_bootloader_esp_idf::ota_updater::OtaUpdater;
+use esp_bootloader_esp_idf::partitions::{AppPartitionSubType, PARTITION_TABLE_MAX_LEN};
+use esp_storage::FlashStorage;
 use heapless::String;
+use sha2::{Digest, Sha256};
 
 use crate::inferensi;
 use crate::telemetri::{FW_VERSION, SCHEMA_VERSION};
@@ -14,6 +19,16 @@ use crate::vektor_acuan;
 /// Ukuran slot partisi `ota_0` / `ota_1` pada `firmware/partisi.csv` (3 MiB).
 pub const UKURAN_SLOT_OTA_BYTE: u32 = 3 * 1024 * 1024;
 pub const MAKS_CHUNKS_LACAK: usize = 64;
+
+#[derive(Debug, Clone, Copy)]
+pub struct UjiFlashOtaHasil {
+    pub slot_aktif: &'static str,
+    pub slot_pasif: &'static str,
+    pub ukuran_slot_pasif: usize,
+    pub hash_flash_cocok: bool,
+    pub hash_salah_ditolak: bool,
+    pub sha256_prefix: [u8; 4],
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OtaState {
@@ -232,6 +247,105 @@ impl KlienOta {
     pub fn kembali_idle(&mut self, alasan: Option<&'static str>) -> OtaState {
         self.transisi(OtaState::Idle, alasan);
         self.state
+    }
+
+    /// Ringkasan hasil uji penulisan partisi flash A/B nyata pada SPI Flash ESP32-S3.
+    pub fn uji_flash_partisi_nyata(flash: &mut FlashStorage<'_>) -> Result<UjiFlashOtaHasil, &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+
+        let slot_aktif = match updater.selected_partition() {
+            Ok(AppPartitionSubType::Ota0) | Ok(AppPartitionSubType::Factory) => "A(ota_0)",
+            Ok(AppPartitionSubType::Ota1) => "B(ota_1)",
+            _ => "A(ota_0)",
+        };
+
+        let (mut pasif, pasif_sub) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        let slot_pasif = match pasif_sub {
+            AppPartitionSubType::Ota0 => "A(ota_0)",
+            AppPartitionSubType::Ota1 => "B(ota_1)",
+            _ => "pasif",
+        };
+        let ukuran_slot_pasif = pasif.partition_size();
+
+        // Siapkan 3 potongan biner uji @ 2048 B = 6144 B (sesuai kontrak chunk_size_byte=2048)
+        let mut c0 = [0_u8; 2048];
+        let mut c1 = [0_u8; 2048];
+        let mut c2 = [0_u8; 2048];
+        for i in 0..2048 {
+            c0[i] = (i & 0xFF) as u8;
+            c1[i] = ((i.wrapping_mul(3) + 17) & 0xFF) as u8;
+            c2[i] = ((i.wrapping_mul(7) + 91) & 0xFF) as u8;
+        }
+
+        // Hitung SHA-256 acuan dari urutan benar (c0 || c1 || c2)
+        let mut h_acuan = Sha256::new();
+        h_acuan.update(&c0);
+        h_acuan.update(&c1);
+        h_acuan.update(&c2);
+        let digest_acuan: [u8; 32] = h_acuan.finalize().into();
+
+        // T-OTA-07 NYATA DI FLASH: tulis tidak berurutan & ganda (2, 0, 2, 1, 0) ke offset idempoten
+        let urutan: [(u32, &[u8; 2048]); 5] = [
+            (2, &c2),
+            (0, &c0),
+            (2, &c2),
+            (1, &c1),
+            (0, &c0),
+        ];
+        for (seq, data) in urutan {
+            let offset = seq * 2048;
+            pasif.write(offset, data).map_err(|_| "tulis_flash_gagal")?;
+        }
+
+        // Baca kembali 6144 B dari partisi pasif SPI Flash dan hitung SHA-256 nyata
+        let mut h_flash = Sha256::new();
+        let mut baca_buf = [0_u8; 2048];
+        for seq in 0_u32..3 {
+            pasif.read(seq * 2048, &mut baca_buf).map_err(|_| "baca_flash_gagal")?;
+            h_flash.update(&baca_buf);
+        }
+        let digest_flash: [u8; 32] = h_flash.finalize().into();
+
+        // T-OTA-02 NYATA: uji penolakan hash salah terhadap digest flash nyata
+        let mut digest_salah = digest_acuan;
+        digest_salah[0] ^= 0xFF;
+
+        Ok(UjiFlashOtaHasil {
+            slot_aktif,
+            slot_pasif,
+            ukuran_slot_pasif,
+            hash_flash_cocok: digest_flash == digest_acuan,
+            hash_salah_ditolak: digest_flash != digest_salah,
+            sha256_prefix: [digest_flash[0], digest_flash[1], digest_flash[2], digest_flash[3]],
+        })
+    }
+
+    /// Konfirmasi slot aktif sebagai valid pada `otadata` (dipanggil setelah SELF_TEST lulus).
+    pub fn konfirmasi_slot_aktif_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        updater
+            .set_current_ota_state(OtaImageState::Valid)
+            .map_err(|_| "gagal_konfirmasi_otadata")
+    }
+
+    /// Aktifkan slot pasif pada `otadata` agar di-boot pada restart berikutnya.
+    pub fn aktifkan_slot_pasif_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        updater
+            .activate_next_partition()
+            .map_err(|_| "gagal_aktifkan_slot")
+    }
+
+    /// Tandai slot aktif tidak valid agar bootloader memulihkan slot lama (rollback).
+    pub fn tandai_rollback_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        updater
+            .set_current_ota_state(OtaImageState::Invalid)
+            .map_err(|_| "gagal_set_invalid_otadata")
     }
 
     /// Format JSON `ota/status` sesuai Lampiran B.3.

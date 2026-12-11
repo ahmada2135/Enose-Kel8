@@ -54,6 +54,7 @@ def main() -> int:
     replay_rows: list[list[str]] = []
     ota_logs: dict[str, list[str]] = defaultdict(list)
     mqtt_checks: list[str] = []
+    ota_flash_checks: list[str] = []
 
     for ln in baris:
         if ln.startswith("REPLAY_CSV,"):
@@ -67,6 +68,8 @@ def main() -> int:
             ota_logs[kode].append(js)
         elif ln.startswith("MQTT_CHECK,"):
             mqtt_checks.append(ln)
+        elif ln.startswith("OTA_FLASH_CHECK,"):
+            ota_flash_checks.append(ln)
 
     assert len(replay_rows) == 100, f"Diharapkan 100 baris replay, tertangkap {len(replay_rows)}"
 
@@ -86,11 +89,12 @@ def main() -> int:
 
     ringkasan = {
         "schema_version": "1.0",
-        "catatan": "Pengujian lokal pada ESP32-S3 sebelum integrasi broker Kelas 5C (mode replay & mesin keadaan OTA).",
+        "catatan": "Pengujian pada ESP32-S3: mode replay 100 cuplikan, penulisan partisi SPI Flash pasif ota_1 + SHA-256 nyata (T-OTA-02/07), dan verifikasi 10 keadaan mesin OTA (T-OTA-01..07).",
         "replay_jumlah_baris": len(replay_rows),
         "replay_cocok_label_acuan": cocok,
         "replay_payload_bytes_maks": max_bytes,
         "replay_lulus_batas_4096B": max_bytes <= 4096,
+        "ota_flash_hardware_checks": ota_flash_checks,
         "mqtt_checks": mqtt_checks,
         "ota_skenario_tercatat": {k: len(v) for k, v in sorted(ota_logs.items())},
     }
@@ -98,6 +102,8 @@ def main() -> int:
         json.dumps(ringkasan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print(f"[OK] Replay: {len(replay_rows)} baris (maks payload {max_bytes} B <= 4096 B, cocok label={cocok}/100)")
+    for fc in ota_flash_checks:
+        print(" [FLASH OTA]", fc)
     print(f"[OK] OTA logs: {dict(sorted((k, len(v)) for k, v in ota_logs.items()))}")
     for c in mqtt_checks:
         print(" ", c[:140])

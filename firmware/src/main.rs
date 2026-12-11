@@ -8,6 +8,7 @@ use esp_hal::clock::CpuClock;
 use esp_hal::delay::Delay;
 use esp_hal::time::Instant;
 use esp_println::println;
+use esp_storage::FlashStorage;
 use heapless::String;
 
 mod akuisisi;
@@ -313,12 +314,32 @@ fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
 #[esp_hal::main]
 fn main() -> ! {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
-    let _peripherals = esp_hal::init(config);
+    let peripherals = esp_hal::init(config);
+    let mut flash = FlashStorage::new(peripherals.FLASH);
     let delay = Delay::new();
     let t_boot = Instant::now();
 
     delay.delay_millis(2000);
     println!("M5M6_MULAI,fw={},device={}", telemetri::FW_VERSION, jaringan::MQTT_DEVICE_ID);
+    match ota::KlienOta::uji_flash_partisi_nyata(&mut flash) {
+        Ok(h) => {
+            println!(
+                "OTA_FLASH_CHECK,status=OK,slot_aktif={},slot_pasif={},ukuran_slot_pasif={},t_ota_07_idempoten_sha256_cocok={},t_ota_02_hash_salah_ditolak={},sha256_prefix={:02x}{:02x}{:02x}{:02x}",
+                h.slot_aktif,
+                h.slot_pasif,
+                h.ukuran_slot_pasif,
+                h.hash_flash_cocok,
+                h.hash_salah_ditolak,
+                h.sha256_prefix[0],
+                h.sha256_prefix[1],
+                h.sha256_prefix[2],
+                h.sha256_prefix[3]
+            );
+        }
+        Err(e) => {
+            println!("OTA_FLASH_CHECK,status=ERR,alasan={}", e);
+        }
+    }
     jalankan_uji_replay_dan_mqtt(&delay, t_boot);
     jalankan_uji_ota(&delay, t_boot);
     println!("M5M6_SELESAI");

@@ -16,6 +16,7 @@ import json
 import sys
 from pathlib import Path
 import numpy as np
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -23,12 +24,15 @@ sys.path.insert(0, str(ROOT))
 from src.evaluasi import hitung_metrik_klasifikasi
 from src.muat import muat_d2
 
+KONFIG = yaml.safe_load((ROOT / "src" / "konfigurasi.yaml").read_text(encoding="utf-8"))
 MODEL_JSON = ROOT / "hasil" / "model_P2.json"
 MODEL_SHA = ROOT / "hasil" / "model_P2.json.sha256"
 OUT_RS = ROOT / "firmware" / "src" / "model.rs"
 OUT_RS_SHA = ROOT / "firmware" / "src" / "model.rs.sha256"
 OUT_SIM = ROOT / "hasil" / "kuantisasi_simulasi.json"
-AMBANG_SELISIH_MAKS = 0.05
+AMBANG_SELISIH_MAKS = float(KONFIG["kuantisasi"]["ambang_selisih_skor_maks"])
+ANGGARAN_BOBOT_BYTE = int(KONFIG["anggaran_memori"]["bobot_maks_byte"])
+ANGGARAN_PENYANGGA_BYTE = int(KONFIG["anggaran_memori"]["penyangga_kerja_maks_byte"])
 
 
 def softmax_f32(logits: np.ndarray) -> np.ndarray:
@@ -133,9 +137,9 @@ def main() -> int:
     )
     penyangga_kerja_byte = int(128 * 4 + 6 * 4)
 
-    # Cek gerbang G3 pada i16
-    assert ukuran_bobot_byte <= 32768, f"Bobot {ukuran_bobot_byte} B > anggaran 32768 B!"
-    assert penyangga_kerja_byte <= 8192, f"Penyangga {penyangga_kerja_byte} B > anggaran 8192 B!"
+    # Cek gerbang G3 pada i16 (parameter anggaran dari src/konfigurasi.yaml)
+    assert ukuran_bobot_byte <= ANGGARAN_BOBOT_BYTE, f"Bobot {ukuran_bobot_byte} B > anggaran {ANGGARAN_BOBOT_BYTE} B!"
+    assert penyangga_kerja_byte <= ANGGARAN_PENYANGGA_BYTE, f"Penyangga {penyangga_kerja_byte} B > anggaran {ANGGARAN_PENYANGGA_BYTE} B!"
     assert selisih_q16_maks <= AMBANG_SELISIH_MAKS, f"Selisih i16 {selisih_q16_maks:.6f} > ambang!"
 
     nama_rs = ", ".join(f'"{k}"' for k in nama_kelas)
@@ -192,8 +196,8 @@ pub const BIAS: [f32; JUMLAH_KELAS] = [
         "skema_terpilih": "i16 fixed-point simetris per-kelas",
         "ukuran_bobot_byte": ukuran_bobot_byte,
         "penyangga_kerja_byte": penyangga_kerja_byte,
-        "anggaran_bobot_byte": 32768,
-        "anggaran_penyangga_byte": 8192,
+        "anggaran_bobot_byte": ANGGARAN_BOBOT_BYTE,
+        "anggaran_penyangga_byte": ANGGARAN_PENYANGGA_BYTE,
         "ambang_selisih_skor_maks": AMBANG_SELISIH_MAKS,
         "percobaan_gerbang_G3": {
             "int8": {

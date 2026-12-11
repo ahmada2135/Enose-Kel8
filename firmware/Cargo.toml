@@ -5,12 +5,14 @@ edition = "2024"
 description = "Firmware Embedded Rust (Jalur A: no_std + esp-hal) untuk Tugas Teknologi IoT Kelas 5A"
 
 [dependencies]
-esp-hal = { version = "1.2.3", features = ["esp32s3"] }
-esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3"] }
+esp-hal = { version = "1.2.3", features = ["esp32s3", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "esp-storage"] }
+esp-storage = { version = "0.10.0", features = ["esp32s3", "esp-hal"] }
 esp-println = { version = "0.18.0", features = ["esp32s3"] }
 esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
 libm = { version = "0.2", default-features = false }
 heapless = { version = "0.8", default-features = false }
+sha2 = { version = "0.10", default-features = false }
 
 [profile.dev]
 opt-level = "s"
