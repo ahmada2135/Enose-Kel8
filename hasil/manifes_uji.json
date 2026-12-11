@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "dataset": "D2",
+  "dataset_doi": "10.24432/C5MK6M",
+  "dataset_zip_sha256": "98fe3a30981a222dd4518fbcc3dddd45d5c0ce9b03ef6dc6fe5cf7a04cfbff5e",
+  "protokol": "leave-one-batch-out-maju",
+  "batch_latih": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "batch_uji": [
+    8,
+    9,
+    10
+  ],
+  "jumlah_baris_latih": 9546,
+  "jumlah_baris_uji": 4364,
+  "jumlah_baris_total": 13910,
+  "rincian_batch_uji": {
+    "B8": {
+      "bulan": "22-23",
+      "jumlah_baris": 294,
+      "baris_awal": "D2:batch08:baris00001",
+      "baris_akhir": "D2:batch08:baris00294"
+    },
+    "B9": {
+      "bulan": "24,30",
+      "jumlah_baris": 470,
+      "baris_awal": "D2:batch09:baris00001",
+      "baris_akhir": "D2:batch09:baris00470"
+    },
+    "B10": {
+      "bulan": "36",
+      "jumlah_baris": 3600,
+      "baris_awal": "D2:batch10:baris00001",
+      "baris_akhir": "D2:batch10:baris03600"
+    }
+  },
+  "sha256_daftar_id_uji": "ff1166d0ff7aa56e86188f29a55637acf791df1a57e9681b10c1cec4b4534110",
+  "seed": 20262027,
+  "dibekukan_pada": "2026-12-11T08:53:55Z",
+  "catatan": "Seluruh jumlah baris dihitung langsung dari D2_drift_concentrations.zip sebelum penyetelan dimulai."
+}
