@@ -9,7 +9,7 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 - **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
 - **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`)
 - **Anggota & Pembagian Kerja:**
-  - **Khusul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX & gnuplot.
+  - **Khusnul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX & gnuplot.
   - **Galen Zahid Wajendra** (NRP `2042241044`) — Perancangan kontrak MQTT/OTA v1.0 & penerbit tiruan (M2), firmware Embedded Rust Jalur A (`esp-hal`, inferensi papan, Wi-Fi/MQTT, partisi SPI Flash A/B OTA, mode `replay`) (M4–M6), serta pengujian perangkat & integrasi 5C.
 
 ## 2. Perintah Build dan Kompilasi
