@@ -1,12 +1,14 @@
 #![no_std]
 #![no_main]
 
+use core::fmt::Write as _;
 use core::hint::black_box;
 use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::delay::Delay;
 use esp_hal::time::Instant;
 use esp_println::println;
+use heapless::String;
 
 mod akuisisi;
 mod inferensi;
@@ -18,89 +20,294 @@ mod vektor_acuan;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-const JUMLAH_PENGULANGAN_WAKTU: usize = 1000;
-
-fn jalankan_uji_m4(delay: &Delay) {
-    println!("M4_MULAI,model={},cpu_mhz=240,cache=panas", inferensi::info_model());
-
-    // 1. Uji 100 vektor acuan tanpa jaringan (T-INF-01 & T-INF-02)
-    println!("ACUAN_HEADER,no,label_asli,label_py,label_papan,selisih_maks,latensi_us,p0,p1,p2,p3,p4,p5");
-    let mut selisih_global_maks: f32 = 0.0;
-    let mut jumlah_selisih: f64 = 0.0;
-    let mut beda_label: u32 = 0;
-
-    for i in 0..vektor_acuan::JUMLAH_VEKTOR_UJI {
-        let t0 = Instant::now();
-        let hasil = inferensi::jalankan_inferensi(black_box(&vektor_acuan::VEKTOR_UJI[i]));
-        let dt_us = t0.elapsed().as_micros();
-
-        let acuan = &vektor_acuan::KELUARAN_ACUAN_PY_F32[i];
-        let mut selisih_baris_maks: f32 = 0.0;
-        for c in 0..model::JUMLAH_KELAS {
-            let diff = libm::fabsf(hasil.skor[c] - acuan[c]);
-            if diff > selisih_baris_maks {
-                selisih_baris_maks = diff;
-            }
-            jumlah_selisih += diff as f64;
-        }
-        if selisih_baris_maks > selisih_global_maks {
-            selisih_global_maks = selisih_baris_maks;
-        }
-        let label_py = vektor_acuan::LABEL_ACUAN_PY_F32[i] as usize;
-        if hasil.label_idx != label_py {
-            beda_label += 1;
-        }
-
-        println!(
-            "ACUAN_CSV,{},{},{},{},{:.7},{},{:.7},{:.7},{:.7},{:.7},{:.7},{:.7}",
-            i,
-            vektor_acuan::LABEL_ASLI[i],
-            label_py,
-            hasil.label_idx,
-            selisih_baris_maks,
-            dt_us,
-            hasil.skor[0],
-            hasil.skor[1],
-            hasil.skor[2],
-            hasil.skor[3],
-            hasil.skor[4],
-            hasil.skor[5],
-        );
-        // Jeda singkat agar UART CH343 tidak kehilangan baris
-        delay.delay_millis(5);
+fn cetak_ota(kode: &str, klien: &ota::KlienOta, seq: &mut u32, uptime_ms: u64, camp: &str) {
+    *seq = seq.wrapping_add(1);
+    if let Some(js) = klien.format_status_json(jaringan::MQTT_DEVICE_ID, *seq, uptime_ms, camp) {
+        println!("OTA_LOG,{},{}", kode, js);
     }
+}
 
-    let selisih_rerata = jumlah_selisih / ((vektor_acuan::JUMLAH_VEKTOR_UJI * model::JUMLAH_KELAS) as f64);
+fn jalankan_uji_replay_dan_mqtt(delay: &Delay, t_boot: Instant) {
+    // 1. Verifikasi paket CONNECT dengan LWT state/online (T-MQTT-03)
+    let mut topik_online: String<96> = String::new();
+    let _ = write!(&mut topik_online, "iot5/{}/{}/state/online", jaringan::MQTT_TENANT, jaringan::MQTT_DEVICE_ID);
+    let lwt_json = telemetri::buat_muatan_online(
+        jaringan::MQTT_DEVICE_ID,
+        0,
+        0,
+        "1970-01-01T00:00:00Z",
+        false,
+        "offline",
+        "will",
+        "A",
+    )
+    .unwrap();
+    let pkt_conn = jaringan::buat_paket_connect_lwt(
+        jaringan::MQTT_DEVICE_ID,
+        &topik_online,
+        lwt_json.as_bytes(),
+        30,
+    )
+    .unwrap();
+    println!("MQTT_CHECK,connect_lwt_bytes={},lwt_json={}", pkt_conn.len(), lwt_json);
+
+    // 2. Uji pembatasan laju (T-MQTT-02): 5 percobaan beruntun dalam rentang 2500 ms (interval min 1000 ms)
+    let mut limiter = telemetri::PembatasLaju::baru(1000);
+    let mut lolos_laju = 0_u32;
+    for t_sim in [0_u64, 200, 500, 1000, 1400, 2000] {
+        if limiter.boleh_terbit(t_sim) {
+            lolos_laju += 1;
+        }
+    }
     println!(
-        "ACUAN_RINGKASAN,jumlah={},selisih_maks={:.7},selisih_rerata={:.7},beda_label={}",
-        vektor_acuan::JUMLAH_VEKTOR_UJI,
-        selisih_global_maks,
-        selisih_rerata,
-        beda_label
+        "MQTT_CHECK,rate_limit_lolos={},rate_limit_ditahan={}",
+        lolos_laju,
+        limiter.jumlah_ditahan()
     );
 
-    // 2. Pemanasan cache (10 kali), lalu 1000 pengulangan waktu inferensi (T-INF-03)
-    for k in 0..10 {
-        let _ = black_box(inferensi::jalankan_inferensi(black_box(
-            &vektor_acuan::VEKTOR_UJI[k % vektor_acuan::JUMLAH_VEKTOR_UJI],
-        )));
-    }
-
-    println!("WAKTU_HEADER,iter,latensi_us");
-    for iter in 0..JUMLAH_PENGULANGAN_WAKTU {
-        let idx = iter % vektor_acuan::JUMLAH_VEKTOR_UJI;
+    // 3. Jalankan Mode replay penuh atas 100 cuplikan berlabel D2 (T-RPL-01 & T-MQTT-05)
+    let mut topik_inf: String<96> = String::new();
+    let _ = write!(
+        &mut topik_inf,
+        "iot5/{}/{}/telemetry/inference",
+        jaringan::MQTT_TENANT,
+        jaringan::MQTT_DEVICE_ID
+    );
+    let mut sumber = akuisisi::SumberReplay::baru();
+    let mut contoh_dicetak = false;
+    while let Some((no, label_asli, fitur)) = sumber.berikutnya() {
         let t0 = Instant::now();
-        let h = inferensi::jalankan_inferensi(black_box(&vektor_acuan::VEKTOR_UJI[idx]));
+        let hasil = inferensi::jalankan_inferensi(black_box(fitur));
         let dt_us = t0.elapsed().as_micros();
-        black_box(h);
-        println!("WAKTU_CSV,{},{}", iter, dt_us);
-        // Jeda 2 ms tiap 20 baris agar buffer serial stabil
-        if iter % 20 == 19 {
-            delay.delay_millis(2);
+        let up_ms = t_boot.elapsed().as_millis();
+
+        let mut src_id: String<32> = String::new();
+        let _ = write!(&mut src_id, "D2:replay:{:03}", no);
+        let payload = telemetri::buat_muatan_inference(
+            jaringan::MQTT_DEVICE_ID,
+            (no as u32) + 1,
+            up_ms,
+            "1970-01-01T00:00:00Z",
+            false, // ts_sync=false karena belum tersinkronisasi SNTP (T-MQTT-05)
+            &hasil,
+            dt_us,
+            &src_id,
+        )
+        .unwrap();
+        let pkt_pub = jaringan::buat_paket_publish(&topik_inf, payload.as_bytes(), 1, false, (no as u16) + 1).unwrap();
+
+        if !contoh_dicetak {
+            println!("MQTT_CHECK,sample_inf_json={}", payload);
+            contoh_dicetak = true;
         }
+        println!(
+            "REPLAY_CSV,{},{},{},{:.6},{},{},{}",
+            no,
+            label_asli,
+            hasil.label_idx,
+            hasil.skor[hasil.label_idx],
+            dt_us,
+            payload.len(),
+            pkt_pub.len()
+        );
+        delay.delay_millis(5);
+    }
+}
+
+fn jalankan_uji_ota(delay: &Delay, t_boot: Instant) {
+    let mut seq: u32 = 0;
+
+    // T-OTA-01: Pembaruan normal IDLE -> CONFIRMED -> IDLE (uji mandiri inferensi nyata!)
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t01",
+            fw_version: "0.2.0",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 4096,
+            chunk_size_byte: 2048,
+            chunk_count: 2,
+            fw_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.terima_manifes(&m);
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        let _ = k.terima_potongan(0);
+        let _ = k.terima_potongan(1);
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.verifikasi_hash(true);
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.mulai_reboot();
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.masuk_self_test();
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        let inf_ok = ota::KlienOta::uji_mandiri_inferensi();
+        k.selesaikan_self_test(true, inf_ok, true);
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.kembali_idle(Some("kampanye_selesai"));
+        cetak_ota("T-OTA-01", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
     }
 
-    println!("M4_SELESAI");
+    // T-OTA-02: Hash salah -> FAILED (hash_tidak_cocok), slot aktif utuh
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t02",
+            fw_version: "0.2.0",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 2048,
+            chunk_size_byte: 2048,
+            chunk_count: 1,
+            fw_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        let _ = k.terima_potongan(0);
+        cetak_ota("T-OTA-02", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.verifikasi_hash(false);
+        cetak_ota("T-OTA-02", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.kembali_idle(Some("kampanye_dibatalkan"));
+        cetak_ota("T-OTA-02", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
+
+    // T-OTA-03: Unduhan terputus -> FAILED (unduh_tidak_lengkap) -> IDLE
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t03",
+            fw_version: "0.2.0",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 6144,
+            chunk_size_byte: 2048,
+            chunk_count: 3,
+            fw_sha256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        let _ = k.terima_potongan(0);
+        cetak_ota("T-OTA-03", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.timeout_unduhan();
+        cetak_ota("T-OTA-03", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.kembali_idle(Some("kampanye_dibatalkan"));
+        cetak_ota("T-OTA-03", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
+
+    // T-OTA-04: Uji mandiri gagal -> SELF_TEST -> ROLLED_BACK (self_test_gagal)
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t04",
+            fw_version: "0.2.0-failtest",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 2048,
+            chunk_size_byte: 2048,
+            chunk_count: 1,
+            fw_sha256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        let _ = k.terima_potongan(0);
+        k.verifikasi_hash(true);
+        k.mulai_reboot();
+        k.masuk_self_test();
+        cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.selesaikan_self_test(true, false, true); // inferensi gagal
+        cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.kembali_idle(Some("kampanye_dibatalkan"));
+        cetak_ota("T-OTA-04", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
+
+    // T-OTA-05: Gagal boot -> REBOOTING -> ROLLED_BACK (boot_gagal_watchdog)
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t05",
+            fw_version: "0.2.0-bootfail",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 2048,
+            chunk_size_byte: 2048,
+            chunk_count: 1,
+            fw_sha256: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        let _ = k.terima_potongan(0);
+        k.verifikasi_hash(true);
+        k.mulai_reboot();
+        cetak_ota("T-OTA-05", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.picu_rollback_watchdog();
+        cetak_ota("T-OTA-05", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.kembali_idle(Some("kampanye_dibatalkan"));
+        cetak_ota("T-OTA-05", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
+
+    // T-OTA-06: Penurunan versi ditolak di OFFERED -> FAILED (versi_turun)
+    {
+        let mut k = ota::KlienOta::baru("0.2.0", 2);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t06",
+            fw_version: "0.1.0",
+            fw_version_code: 1,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 2048,
+            chunk_size_byte: 2048,
+            chunk_count: 1,
+            fw_sha256: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        cetak_ota("T-OTA-06", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
+
+    // T-OTA-07: Potongan ganda & tidak berurutan (2, 0, 2, 1, 0) -> idempoten, hash cocok
+    {
+        let mut k = ota::KlienOta::baru("0.1.0", 1);
+        let m = ota::ManifesOta {
+            campaign_id: "ota-t07",
+            fw_version: "0.2.0",
+            fw_version_code: 2,
+            min_fw_version_code: 1,
+            allow_downgrade: false,
+            fw_size_byte: 6144,
+            chunk_size_byte: 2048,
+            chunk_count: 3,
+            fw_sha256: "1111111111111111111111111111111111111111111111111111111111111111",
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
+        };
+        k.terima_manifes(&m);
+        for s in [2_u32, 0, 2, 1, 0] {
+            let _ = k.terima_potongan(s);
+        }
+        cetak_ota("T-OTA-07", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        k.verifikasi_hash(true);
+        cetak_ota("T-OTA-07", &k, &mut seq, t_boot.elapsed().as_millis(), m.campaign_id);
+        delay.delay_millis(10);
+    }
 }
 
 #[esp_hal::main]
@@ -108,15 +315,18 @@ fn main() -> ! {
     let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
     let _peripherals = esp_hal::init(config);
     let delay = Delay::new();
+    let t_boot = Instant::now();
 
-    // Tunggu 2 detik setelah boot agar skrip penangkap serial di PC siap
     delay.delay_millis(2000);
-    jalankan_uji_m4(&delay);
+    println!("M5M6_MULAI,fw={},device={}", telemetri::FW_VERSION, jaringan::MQTT_DEVICE_ID);
+    jalankan_uji_replay_dan_mqtt(&delay, t_boot);
+    jalankan_uji_ota(&delay, t_boot);
+    println!("M5M6_SELESAI");
 
     let mut detak: u32 = 0;
     loop {
         detak = detak.wrapping_add(1);
-        println!("[M4] Selesai. Detak #{}", detak);
+        println!("[M5M6] Selesai. Detak #{}", detak);
         delay.delay_millis(5000);
     }
 }

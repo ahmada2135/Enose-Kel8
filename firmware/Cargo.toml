@@ -10,6 +10,7 @@ esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3"] }
 esp-println = { version = "0.18.0", features = ["esp32s3"] }
 esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
 libm = { version = "0.2", default-features = false }
+heapless = { version = "0.8", default-features = false }
 
 [profile.dev]
 opt-level = "s"
