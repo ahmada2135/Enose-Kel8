@@ -12,8 +12,9 @@ use core::hint::black_box;
 use core::net::Ipv4Addr;
 
 use embassy_executor::Spawner;
+use embassy_net::dns::DnsQueryType;
 use embassy_net::tcp::TcpSocket;
-use embassy_net::{Config as NetConfig, Runner, Stack, StackResources};
+use embassy_net::{Config as NetConfig, IpAddress, Runner, Stack, StackResources};
 use embassy_time::{Duration, Timer};
 use esp_hal::peripherals::WIFI;
 use esp_hal::time::Instant;
@@ -47,7 +48,7 @@ pub const MQTT_BROKER_PORT_STR: Option<&str> = option_env!("MQTT_BROKER_PORT");
 pub const MQTT_USERNAME: Option<&str> = option_env!("MQTT_USERNAME");
 pub const MQTT_PASSWORD: Option<&str> = option_env!("MQTT_PASSWORD");
 
-static STACK_RESOURCES: StaticCell<StackResources<3>> = StaticCell::new();
+static STACK_RESOURCES: StaticCell<StackResources<4>> = StaticCell::new();
 
 fn tulis_remaining_length<const N: usize>(buf: &mut Vec<u8, N>, mut len: usize) -> bool {
     loop {
@@ -291,8 +292,24 @@ async fn kirim_semua(socket: &mut TcpSocket<'_>, data: &[u8]) -> Result<(), ()> 
     socket.flush().await.map_err(|_| ())
 }
 
-/// Menjalankan klien Wi-Fi + DHCP + MQTT 3.1.1 nyata untuk mode `replay` kontinu
-/// (T-MQTT-01, T-MQTT-02, T-MQTT-03, T-MQTT-05, T-MQTT-06, dan langganan OTA).
+async fn resolusi_host_ipv4(stack: &Stack<'static>, host: &str) -> Option<Ipv4Addr> {
+    if let Some(ip) = parse_ipv4(host) {
+        return Some(ip);
+    }
+    println!("[DNS] Menyelesaikan domain '{}' ...", host);
+    match stack.dns_query(host, DnsQueryType::A).await {
+        Ok(addrs) => addrs.into_iter().find_map(|addr| match addr {
+            IpAddress::Ipv4(ip) => Some(ip),
+        }),
+        Err(e) => {
+            println!("[DNS] Gagal menyelesaikan '{}': {:?}", host, e);
+            None
+        }
+    }
+}
+
+/// Menjalankan klien Wi-Fi + DHCP + DNS + MQTT 3.1.1 nyata untuk mode `replay` kontinu
+/// (mendukung broker IPv4 lokal maupun nama domain/cloud lintas jaringan Wi-Fi).
 pub async fn jalankan_klien_mqtt_wifi(
     spawner: Spawner,
     wifi_periph: WIFI<'static>,
@@ -301,15 +318,6 @@ pub async fn jalankan_klien_mqtt_wifi(
     broker_host: &'static str,
     t_boot: Instant,
 ) -> ! {
-    let broker_ip = match parse_ipv4(broker_host) {
-        Some(ip) => ip,
-        None => {
-            println!("[MQTT] MQTT_BROKER_HOST='{}' harus berupa alamat IPv4 (mis. 192.168.1.10).", broker_host);
-            loop {
-                Timer::after(Duration::from_secs(10)).await;
-            }
-        }
-    };
     let broker_port = parse_port();
 
     let controller = WifiController::new(wifi_periph, Default::default())
@@ -356,10 +364,16 @@ pub async fn jalankan_klien_mqtt_wifi(
     let _ = write!(&mut topik_ota_chunk, "iot5/{}/{}/ota/chunk", MQTT_TENANT, MQTT_DEVICE_ID);
 
     loop {
+        let Some(broker_ip) = resolusi_host_ipv4(&stack, broker_host).await else {
+            reconnect_count = reconnect_count.saturating_add(1);
+            Timer::after(Duration::from_secs(5)).await;
+            continue;
+        };
+
         let mut socket = TcpSocket::new(stack, &mut rx_buf, &mut tx_buf);
         socket.set_timeout(Some(Duration::from_secs(15)));
 
-        println!("[MQTT] Menyambung TCP ke {}:{} ...", broker_ip, broker_port);
+        println!("[MQTT] Menyambung TCP ke {} ({}:{}) ...", broker_host, broker_ip, broker_port);
         if let Err(e) = socket.connect((broker_ip, broker_port)).await {
             println!("[MQTT] Gagal sambung TCP: {:?}, ulang 5 detik...", e);
             reconnect_count = reconnect_count.saturating_add(1);

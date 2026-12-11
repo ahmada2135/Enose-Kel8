@@ -14,7 +14,7 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 2. Perintah Build dan Kompilasi
 ### Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy`)
-1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C, salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (IPv4), `MQTT_BROKER_PORT`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
+1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (baik satu jaringan lokal maupun lintas Wi-Fi/internet via cloud/tunnel), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (IPv4 **atau** nama domain, diselesaikan otomatis lewat DNS), `MQTT_BROKER_PORT`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
 2. Build dan *flash*:
 ```powershell
 cd firmware

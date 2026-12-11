@@ -15,7 +15,7 @@ esp-println = { version = "0.18.0", features = ["esp32s3"] }
 esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
 embassy-executor = "0.10"
 embassy-time = "0.5"
-embassy-net = { version = "0.9", features = ["tcp", "dhcpv4", "medium-ethernet", "proto-ipv4"] }
+embassy-net = { version = "0.9", features = ["tcp", "dhcpv4", "dns", "medium-ethernet", "proto-ipv4"] }
 static_cell = "2"
 libm = { version = "0.2", default-features = false }
 heapless = { version = "0.8", default-features = false }
