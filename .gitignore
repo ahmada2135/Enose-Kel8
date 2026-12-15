@@ -41,3 +41,5 @@ Thumbs.db
 IoT5_*.zip
 overleaf_draft/
 overleaf_draft.zip
+ota_bin/
+*.bin

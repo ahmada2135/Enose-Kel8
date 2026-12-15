@@ -23,14 +23,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-DIR_DIABAIKAN = {".git", ".venv", "venv", "__pycache__", "target", "raw", "overleaf_draft"}
+DIR_DIABAIKAN = {".git", ".venv", "venv", "__pycache__", "target", "raw", "overleaf_draft", "ota_bin"}
 BERKAS_DIABAIKAN = {
     ".env",
     ".env.local",
     "Panduan_Penugasan_IoT_5A_5C.md",
     "Instruksi_Pengerjaan_Kelas_5C.md",
 }
-EKSTENSI_DILARANG = {".doc", ".docx", ".pem", ".key", ".crt", ".p12", ".zip"}
+EKSTENSI_DILARANG = {".doc", ".docx", ".pem", ".key", ".crt", ".p12", ".zip", ".bin"}
 
 POLA_RAHASIA = [
     re.compile(r"-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),

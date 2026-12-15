@@ -13,7 +13,10 @@ use crate::inferensi::{nama_kelas, HasilInferensi};
 use crate::model::{MODEL_ID, MODEL_SHA256};
 
 pub const SCHEMA_VERSION: &str = "1.0";
-pub const FW_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const FW_VERSION: &str = match option_env!("FW_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 pub const MAX_PAYLOAD_BYTES: usize = 4096;
 
 /// Pembatas laju publikasi di sisi perangkat (Aturan M6, bukti T-MQTT-02).
