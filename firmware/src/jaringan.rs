@@ -1,30 +1,38 @@
-//! Modul jaringan Wi-Fi + DHCP + DNS + TLS 1.3 + Klien MQTT 3.1.1 nyata (`no_std` + Embassy).
+//! Modul jaringan Wi-Fi + DHCP + DNS + TLS 1.3 (terverifikasi CA) + Klien MQTT 3.1.1 nyata (`no_std` + Embassy).
 //!
-//! Fitur utama:
-//! - `esp-radio 1.0.0-beta.1` (Wi-Fi STA) + `embassy-net 0.9.1` (DHCPv4 + DNS + TCP)
-//! - `embedded-tls 0.19.0` (TLS 1.3 + SNI otomatis saat `MQTT_BROKER_PORT == 8883`, misalnya EMQX Cloud)
-//! - Pembaca paket MQTT 3.1.1 masuk penuh (`CONNACK`, `PUBACK`, `SUBACK`, `PINGRESP`, `PUBLISH`)
-//! - Penerima kampanye OTA langsung (`ota/offer`, `ota/chunk` base64 -> tulis idempoten ke slot pasif SPI Flash
-//!   -> verifikasi `SHA-256` nyata -> `activate_next_partition()` -> reboot -> `SELF_TEST` -> `CONFIRMED`/`ROLLED_BACK`)
-//! - Injeksi kredensial build-time dari `../.env` lewat `build.rs` (Bagian 17.1: nol rahasia di repo).
+//! Perbaikan P0/P1:
+//! - Verifikasi sertifikat X.509 CA broker (`DigiCert Global Root G2`) + SAN/CN + tanda tangan TLS 1.3
+//!   melalui `embedded_tls::pki::CertVerifier` (`--features tls-verify`, aktif bawaan).
+//! - Validasi ketat `PUBACK`, `SUBACK` (termasuk kode tolak `0x80`), dan `PINGRESP` berbatas waktu.
+//! - Telemetri kesehatan nyata: `rssi_dbm` dari `WifiController::rssi()`, `reset_reason` dari perangkat keras
+//!   `esp_hal::system::reset_reason()`, `heap_bebas_byte` aktual, dan `slot_aktif` dari MMU.
+//! - `sumber_cuplikan` asli sesuai Kontrak v1.0 (`D2:batchXX:barisYYYYY`).
+//! - Validasi ketat `ota/offer` & `ota/chunk` (wajib `chunk_sha256`), persistensi kampanye di partisi `storage`,
+//!   uji mandiri 3-butir nyata (`SELF_TEST`), dan pemulihan *watchdog* / *rollback* otomatis.
 
 #![allow(dead_code)]
 
 use core::fmt::Write as _;
 use core::hint::black_box;
 use core::net::Ipv4Addr;
+use core::sync::atomic::{AtomicI32, Ordering};
 
 use embassy_executor::Spawner;
 use embassy_net::dns::DnsQueryType;
 use embassy_net::tcp::TcpSocket;
 use embassy_net::{Config as NetConfig, IpAddress, Runner, Stack, StackResources};
-use embassy_time::{Duration, Timer};
+use embassy_time::{with_timeout, Duration, Timer};
 use embedded_io_async::{Read as AsyncRead, Write as AsyncWrite};
-use embedded_tls::{Aes128GcmSha256, TlsConfig, TlsConnection, TlsContext, UnsecureProvider};
-use esp_hal::peripherals::WIFI;
+use embedded_tls::{Aes128GcmSha256, TlsConfig, TlsConnection, TlsContext};
+#[cfg(feature = "tls-verify")]
+use embedded_tls::{Certificate, CryptoProvider, NoClock, TlsError, TlsVerifier};
+#[cfg(not(feature = "tls-verify"))]
+use embedded_tls::UnsecureProvider;
+use esp_hal::peripherals::{TIMG1, WIFI};
 use esp_hal::rng::Rng;
 use esp_hal::system::software_reset;
-use esp_hal::time::Instant;
+use esp_hal::time::{Duration as HalDuration, Instant};
+use esp_hal::timer::timg::{MwdtStage, Wdt};
 use esp_println::println;
 use esp_radio::wifi::sta::StationConfig;
 use esp_radio::wifi::{AuthenticationMethodConfig, Config as WifiConfig, Interface, WifiController};
@@ -35,12 +43,19 @@ use sha2::{Digest, Sha256};
 use static_cell::StaticCell;
 
 use crate::akuisisi::SumberReplay;
+#[cfg(feature = "tls-verify")]
+use crate::ca_emqx::DIGICERT_GLOBAL_ROOT_G2_DER;
 use crate::inferensi;
-use crate::ota::{KlienOta, ManifesOta, OtaState};
+use crate::ota::{
+    cek_hex_64, KlienOta, ManifesOta, OtaState, PersistenKampanyeOta, StatusPersisten,
+};
 use crate::telemetri::{
     buat_muatan_health, buat_muatan_inference, buat_muatan_online, buat_muatan_ota_ack,
     PembatasLaju, FW_VERSION,
 };
+
+/// RSSI aktual dari `WifiController::rssi()`, diperbarui berkala (0 jika belum terbaca).
+static RSSI_TERAKHIR_DBM: AtomicI32 = AtomicI32::new(0);
 
 /// Pembungkus RNG perangkat keras ESP32-S3 untuk `rand_core 0.6` (`RngCore + CryptoRng`).
 struct EspCryptoRng(Rng);
@@ -62,6 +77,39 @@ impl RngCore for EspCryptoRng {
 }
 
 impl CryptoRng for EspCryptoRng {}
+
+/// Penyedia kripto TLS 1.3 terverifikasi: memeriksa rantai X.509 hingga Root CA publik
+/// (`DigiCert Global Root G2`), kecocokan nama host SAN/CN, dan tanda tangan server TLS 1.3.
+/// Catatan: memakai `NoClock` karena perangkat tidak menjalankan SNTP (`ts_sync: false`).
+#[cfg(feature = "tls-verify")]
+struct VerifiedTlsProvider<'a> {
+    rng: EspCryptoRng,
+    verifier: embedded_tls::pki::CertVerifier<'a, Aes128GcmSha256, NoClock, 4096>,
+}
+
+#[cfg(feature = "tls-verify")]
+impl<'a> VerifiedTlsProvider<'a> {
+    fn new(rng: EspCryptoRng, ca_der: &'a [u8]) -> Self {
+        Self {
+            rng,
+            verifier: embedded_tls::pki::CertVerifier::new(Certificate::X509(ca_der)),
+        }
+    }
+}
+
+#[cfg(feature = "tls-verify")]
+impl CryptoProvider for VerifiedTlsProvider<'_> {
+    type CipherSuite = Aes128GcmSha256;
+    type Signature = [u8; 0];
+
+    fn rng(&mut self) -> impl RngCore + CryptoRng {
+        &mut self.rng
+    }
+
+    fn verifier(&mut self) -> Result<&mut impl TlsVerifier<Self::CipherSuite>, TlsError> {
+        Ok(&mut self.verifier)
+    }
+}
 
 pub const MQTT_TENANT: &str = match option_env!("MQTT_TENANT") {
     Some(v) => v,
@@ -91,7 +139,11 @@ const fn parse_u32_const(s: &str) -> u32 {
         }
         i += 1;
     }
-    if acc == 0 { 1 } else { acc }
+    if acc == 0 {
+        1
+    } else {
+        acc
+    }
 }
 
 pub const FW_VERSION_CODE: u32 = match option_env!("FW_VERSION_CODE") {
@@ -321,6 +373,9 @@ fn nilai_b64(b: u8) -> Option<u8> {
 }
 
 fn dekode_base64(input: &[u8], out: &mut [u8]) -> Option<usize> {
+    if input.is_empty() {
+        return None;
+    }
     let mut acc: u32 = 0;
     let mut bits: u8 = 0;
     let mut written: usize = 0;
@@ -340,11 +395,15 @@ fn dekode_base64(input: &[u8], out: &mut [u8]) -> Option<usize> {
             written += 1;
         }
     }
-    Some(written)
+    if written == 0 {
+        None
+    } else {
+        Some(written)
+    }
 }
 
 fn cocok_sha256_hex(data: &[u8], expected_hex: &str) -> bool {
-    if expected_hex.len() != 64 {
+    if !cek_hex_64(expected_hex) {
         return false;
     }
     let digest: [u8; 32] = Sha256::digest(data).into();
@@ -398,7 +457,11 @@ impl<'a> PembacaMqtt<'a> {
         Ok(b)
     }
 
-    async fn baca_persis<S: AsyncRead>(&mut self, stream: &mut S, mut dst: &mut [u8]) -> Result<(), ()> {
+    async fn baca_persis<S: AsyncRead>(
+        &mut self,
+        stream: &mut S,
+        mut dst: &mut [u8],
+    ) -> Result<(), ()> {
         while !dst.is_empty() {
             if self.pos >= self.len {
                 self.isi_ulang(stream).await?;
@@ -490,7 +553,7 @@ fn urai_publish<'a>(flags: u8, body: &'a [u8]) -> Option<(&'a str, u8, Option<u1
 }
 
 // =========================================================================
-// Jaringan Wi-Fi, DNS, dan Sesi MQTT + OTA Nyata
+// Jaringan Wi-Fi, DNS, Watchdog, dan Sesi MQTT + OTA Nyata
 // =========================================================================
 
 fn parse_ipv4(s: &str) -> Option<Ipv4Addr> {
@@ -560,11 +623,36 @@ async fn wifi_connection_task(
         println!("[WIFI] Menyambung ke SSID '{}' ...", ssid);
         match controller.connect_async().await {
             Ok(_) => {
-                println!("[WIFI] Tersambung! Memantau status sambungan...");
-                let _ = controller.wait_for_disconnect_async().await;
-                println!("[WIFI] Sambungan terputus, mencoba ulang dalam 5 detik...");
+                if let Ok(r) = controller.rssi() {
+                    RSSI_TERAKHIR_DBM.store(r, Ordering::Relaxed);
+                }
+                println!(
+                    "[WIFI] Tersambung (RSSI={} dBm)! Memantau sambungan & RSSI aktual...",
+                    RSSI_TERAKHIR_DBM.load(Ordering::Relaxed)
+                );
+                // Perbarui RSSI aktual setiap 5 detik sambil menunggu putus sambungan
+                loop {
+                    match with_timeout(
+                        Duration::from_secs(5),
+                        controller.wait_for_disconnect_async(),
+                    )
+                    .await
+                    {
+                        Err(_) => {
+                            if let Ok(r) = controller.rssi() {
+                                RSSI_TERAKHIR_DBM.store(r, Ordering::Relaxed);
+                            }
+                        }
+                        Ok(_) => {
+                            RSSI_TERAKHIR_DBM.store(0, Ordering::Relaxed);
+                            println!("[WIFI] Sambungan terputus, mencoba ulang dalam 5 detik...");
+                            break;
+                        }
+                    }
+                }
             }
             Err(e) => {
+                RSSI_TERAKHIR_DBM.store(0, Ordering::Relaxed);
                 println!("[WIFI] Gagal tersambung: {:?}, coba lagi 5 detik...", e);
             }
         }
@@ -621,7 +709,9 @@ async fn terbit_ota_status<S: AsyncWrite>(
 struct KonteksSesi<'a> {
     boot_id: u32,
     t_boot: Instant,
+    reset_reason: &'static str,
     flash: &'a mut FlashStorage<'static>,
+    wdt: &'a mut Wdt<TIMG1<'static>>,
     klien_ota: &'a mut KlienOta,
     ota_mulai_ms: &'a mut u64,
     ota_timeout_unduh_s: &'a mut u32,
@@ -632,7 +722,7 @@ struct KonteksSesi<'a> {
     chunk_buf: &'a mut [u8; 2048],
 }
 
-/// Menangani paket `PUBLISH` masuk pada `ota/offer` atau `ota/chunk` secara langsung.
+/// Menangani paket `PUBLISH` masuk pada `ota/offer` atau `ota/chunk` secara ketat sesuai Lampiran B.
 async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
     stream: &mut S,
     ctx: &mut KonteksSesi<'_>,
@@ -651,38 +741,93 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
     };
 
     if topic.ends_with("/ota/offer") {
-        let camp = ekstrak_json_str(json, "campaign_id").unwrap_or("ota-live");
-        let fw_ver = ekstrak_json_str(json, "fw_version").unwrap_or("0.0.0");
-        let fw_sha = ekstrak_json_str(json, "fw_sha256").unwrap_or("");
-        let fw_code = ekstrak_json_u32(json, "fw_version_code").unwrap_or(0);
-        let min_code = ekstrak_json_u32(json, "min_fw_version_code").unwrap_or(1);
-        let allow_dg = ekstrak_json_bool(json, "allow_downgrade").unwrap_or(false);
-        let fw_size = ekstrak_json_u32(json, "fw_size_byte").unwrap_or(0);
-        let chunk_sz = ekstrak_json_u32(json, "chunk_size_byte").unwrap_or(2048);
-        let chunk_cnt = ekstrak_json_u32(json, "chunk_count").unwrap_or(0);
-        let t_unduh = ekstrak_json_u32(json, "timeout_unduh_s").unwrap_or(120);
-        let t_self = ekstrak_json_u32(json, "timeout_self_test_s").unwrap_or(30);
+        // Tolak offer baru bila kampanye lain masih berjalan
+        if ctx.klien_ota.state != OtaState::Idle {
+            println!("[OTA] Mengabaikan offer baru karena kampanye lain sedang aktif.");
+            return Ok(());
+        }
 
+        // Validasi ketat keberadaan seluruh medan wajib pada manifes (tanpa nilai bawaan diam-diam)
+        let schema_ok = ekstrak_json_str(json, "schema_version") == Some("1.0");
+        let dev_ok = ekstrak_json_str(json, "device_id") == Some(MQTT_DEVICE_ID);
+        let enc_ok = ekstrak_json_str(json, "chunk_encoding") == Some("base64");
+        let camp_opt = ekstrak_json_str(json, "campaign_id");
+        let fw_ver_opt = ekstrak_json_str(json, "fw_version");
+        let fw_sha_opt = ekstrak_json_str(json, "fw_sha256");
+        let fw_code_opt = ekstrak_json_u32(json, "fw_version_code");
+        let min_code_opt = ekstrak_json_u32(json, "min_fw_version_code");
+        let allow_dg_opt = ekstrak_json_bool(json, "allow_downgrade");
+        let fw_size_opt = ekstrak_json_u32(json, "fw_size_byte");
+        let chunk_sz_opt = ekstrak_json_u32(json, "chunk_size_byte");
+        let chunk_cnt_opt = ekstrak_json_u32(json, "chunk_count");
+        let t_unduh_opt = ekstrak_json_u32(json, "timeout_unduh_s");
+        let t_self_opt = ekstrak_json_u32(json, "timeout_self_test_s");
+
+        let camp_label = camp_opt.unwrap_or("manifes-tidak-sah");
         let m = ManifesOta {
-            campaign_id: camp,
-            fw_version: fw_ver,
-            fw_version_code: fw_code,
-            min_fw_version_code: min_code,
-            allow_downgrade: allow_dg,
-            fw_size_byte: fw_size,
-            chunk_size_byte: chunk_sz,
-            chunk_count: chunk_cnt,
-            fw_sha256: fw_sha,
-            timeout_unduh_s: t_unduh,
-            timeout_self_test_s: t_self,
+            campaign_id: camp_label,
+            fw_version: fw_ver_opt.unwrap_or(""),
+            fw_version_code: fw_code_opt.unwrap_or(0),
+            min_fw_version_code: min_code_opt.unwrap_or(u32::MAX),
+            allow_downgrade: allow_dg_opt.unwrap_or(false),
+            fw_size_byte: fw_size_opt.unwrap_or(0),
+            chunk_size_byte: chunk_sz_opt.unwrap_or(0),
+            chunk_count: chunk_cnt_opt.unwrap_or(0),
+            fw_sha256: fw_sha_opt.unwrap_or(""),
+            timeout_unduh_s: t_unduh_opt.unwrap_or(0),
+            timeout_self_test_s: t_self_opt.unwrap_or(0),
         };
+
+        // 1. Masuk & terbitkan status OFFERED secara eksplisit (10-state compliance)
+        let _ = ctx.klien_ota.mulai_offer(&m);
+        let _ = terbit_ota_status(
+            stream,
+            ctx.klien_ota,
+            ctx.boot_id,
+            ctx.msg_seq,
+            ctx.pkt_id,
+            ctx.t_boot,
+            ctx.topik_ota_status,
+            camp_label,
+        )
+        .await?;
+
+        // 2. Cek apakah semua medan wajib hadir dan sah
+        let semua_medan_hadir = schema_ok
+            && dev_ok
+            && enc_ok
+            && camp_opt.is_some()
+            && fw_ver_opt.is_some()
+            && fw_sha_opt.is_some()
+            && fw_code_opt.is_some()
+            && min_code_opt.is_some()
+            && allow_dg_opt.is_some()
+            && fw_size_opt.is_some()
+            && chunk_sz_opt.is_some()
+            && chunk_cnt_opt.is_some()
+            && t_unduh_opt.is_some()
+            && t_self_opt.is_some();
+
+        let st = if !semua_medan_hadir {
+            ctx.klien_ota.validasi_offer(&ManifesOta {
+                fw_sha256: "",
+                ..m
+            })
+        } else {
+            ctx.klien_ota.validasi_offer(&m)
+        };
+
         println!(
-            "[OTA] Menerima offer campaign='{}' fw={} (code={}) size={} chunks={}",
-            camp, fw_ver, fw_code, fw_size, chunk_cnt
+            "[OTA] Offer campaign='{}' fw={} (code={}) size={} chunks={} -> {}",
+            camp_label,
+            m.fw_version,
+            m.fw_version_code,
+            m.fw_size_byte,
+            m.chunk_count,
+            st.as_str()
         );
-        let st = ctx.klien_ota.terima_manifes(&m);
         *ctx.ota_mulai_ms = ctx.t_boot.elapsed().as_millis();
-        *ctx.ota_timeout_unduh_s = t_unduh.max(15);
+        *ctx.ota_timeout_unduh_s = m.timeout_unduh_s.max(15);
 
         let _ = terbit_ota_status(
             stream,
@@ -692,7 +837,7 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
             ctx.pkt_id,
             ctx.t_boot,
             ctx.topik_ota_status,
-            camp,
+            camp_label,
         )
         .await?;
 
@@ -706,7 +851,7 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
                 ctx.pkt_id,
                 ctx.t_boot,
                 ctx.topik_ota_status,
-                camp,
+                camp_label,
             )
             .await?;
         }
@@ -714,53 +859,61 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
         if ctx.klien_ota.state != OtaState::Downloading {
             return Ok(());
         }
+        // Validasi ketat device_id, campaign_id, seq, total, data, dan chunk_sha256 wajib!
+        let dev_ok = ekstrak_json_str(json, "device_id") == Some(MQTT_DEVICE_ID);
+        let Some(camp_in) = ekstrak_json_str(json, "campaign_id") else {
+            return Ok(());
+        };
+        if camp_in != ctx.klien_ota.campaign_id.as_str() {
+            return Ok(());
+        }
         let Some(seq) = ekstrak_json_u32(json, "seq") else {
             return Ok(());
         };
-        let mut camp_owned: String<64> = String::new();
-        let _ = camp_owned.push_str(
-            ekstrak_json_str(json, "campaign_id").unwrap_or(ctx.klien_ota.campaign_id.as_str()),
-        );
-        let camp = camp_owned.as_str();
-        if !ctx.klien_ota.campaign_id.is_empty() && camp != ctx.klien_ota.campaign_id.as_str() {
-            return Ok(());
-        }
+        let total_ok = ekstrak_json_u32(json, "total") == Some(ctx.klien_ota.chunk_total);
         let data_b64 = ekstrak_json_str(json, "data").unwrap_or("");
-        let chunk_sha = ekstrak_json_str(json, "chunk_sha256");
+        let chunk_sha_opt = ekstrak_json_str(json, "chunk_sha256");
+
+        let mut camp_owned: String<64> = String::new();
+        let _ = camp_owned.push_str(camp_in);
+        let camp = camp_owned.as_str();
 
         let mut diterima = false;
         let mut hash_ok = false;
 
-        if let Some(n_dec) = dekode_base64(data_b64.as_bytes(), ctx.chunk_buf) {
-            hash_ok = match chunk_sha {
-                Some(h) if !h.is_empty() => cocok_sha256_hex(&ctx.chunk_buf[..n_dec], h),
-                _ => true,
-            };
-            if hash_ok {
-                match ctx
-                    .klien_ota
-                    .tulis_potongan_flash(ctx.flash, seq, &ctx.chunk_buf[..n_dec])
-                {
-                    Ok(()) => {
-                        diterima = true;
-                        if ctx.klien_ota.chunk_diterima % 30 == 0
-                            && ctx.klien_ota.state == OtaState::Downloading
-                        {
-                            let _ = terbit_ota_status(
-                                stream,
-                                ctx.klien_ota,
-                                ctx.boot_id,
-                                ctx.msg_seq,
-                                ctx.pkt_id,
-                                ctx.t_boot,
-                                ctx.topik_ota_status,
-                                camp,
-                            )
-                            .await;
+        if dev_ok && total_ok {
+            if let (Some(n_dec), Some(expected_sha)) =
+                (dekode_base64(data_b64.as_bytes(), ctx.chunk_buf), chunk_sha_opt)
+            {
+                // WAJIB: chunk_sha256 harus ada (64 hex) dan cocok!
+                hash_ok = cocok_sha256_hex(&ctx.chunk_buf[..n_dec], expected_sha);
+                if hash_ok {
+                    match ctx
+                        .klien_ota
+                        .tulis_potongan_flash(ctx.flash, seq, &ctx.chunk_buf[..n_dec])
+                    {
+                        Ok(()) => {
+                            diterima = true;
+                            ctx.wdt.feed();
+                            if ctx.klien_ota.chunk_diterima % 30 == 0
+                                && ctx.klien_ota.state == OtaState::Downloading
+                            {
+                                let _ = terbit_ota_status(
+                                    stream,
+                                    ctx.klien_ota,
+                                    ctx.boot_id,
+                                    ctx.msg_seq,
+                                    ctx.pkt_id,
+                                    ctx.t_boot,
+                                    ctx.topik_ota_status,
+                                    camp,
+                                )
+                                .await;
+                            }
                         }
-                    }
-                    Err(e) => {
-                        println!("[OTA] Gagal tulis flash chunk {}: {}", seq, e);
+                        Err(e) => {
+                            println!("[OTA] Gagal tulis flash chunk {}: {}", seq, e);
+                        }
                     }
                 }
             }
@@ -787,7 +940,7 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
             }
         }
 
-        // Bila seluruh potongan sudah masuk -> VERIFYING -> SHA-256 flash -> aktifkan slot -> reboot
+        // Seluruh potongan diterima -> VERIFYING -> SHA-256 nyata -> persistensi -> aktifkan slot -> reboot
         if ctx.klien_ota.state == OtaState::Verifying {
             println!("[OTA] Seluruh potongan diterima, memverifikasi SHA-256 pada SPI Flash...");
             let _ = terbit_ota_status(
@@ -802,6 +955,7 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
             )
             .await?;
 
+            ctx.wdt.feed();
             let ok_hash = ctx.klien_ota.verifikasi_sha256_flash_nyata(ctx.flash);
             let _ = terbit_ota_status(
                 stream,
@@ -816,8 +970,12 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
             .await?;
 
             if ok_hash && ctx.klien_ota.state == OtaState::ReadyToBoot {
-                println!("[OTA] SHA-256 cocok! Mengaktifkan partisi pasif dan reboot...");
-                if KlienOta::aktifkan_slot_pasif_flash(ctx.flash).is_ok() {
+                println!("[OTA] SHA-256 cocok! Menyimpan persistensi & mengaktifkan partisi pasif...");
+                let persist_ok = ctx
+                    .klien_ota
+                    .simpan_persisten_flash(ctx.flash, StatusPersisten::MenungguSelfTest)
+                    .is_ok();
+                if persist_ok && KlienOta::aktifkan_slot_pasif_flash(ctx.flash).is_ok() {
                     ctx.klien_ota.mulai_reboot();
                     let _ = terbit_ota_status(
                         stream,
@@ -830,9 +988,10 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
                         camp,
                     )
                     .await;
-                    Timer::after(Duration::from_millis(500)).await;
+                    Timer::after(Duration::from_millis(600)).await;
                     software_reset();
                 } else {
+                    let _ = KlienOta::hapus_persisten_flash(ctx.flash);
                     ctx.klien_ota.kembali_idle(Some("kampanye_dibatalkan"));
                     let _ = terbit_ota_status(
                         stream,
@@ -866,8 +1025,8 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
     Ok(())
 }
 
-/// Membaca paket MQTT masuk sampai menemukan ack yang ditunggu (PUBACK / SUBACK / PINGRESP),
-/// sekaligus menangani setiap `PUBLISH` (`ota/offer`, `ota/chunk`) yang datang di sela-selanya.
+/// Membaca paket MQTT masuk hingga menemukan ACK yang benar-benar cocok (PUBACK/SUBACK/PINGRESP)
+/// dalam batas waktu 10 detik. Tidak pernah mengembalikan `Ok(())` tanpa ACK yang sah!
 async fn tunggu_balasan_mqtt<S: AsyncRead + AsyncWrite>(
     stream: &mut S,
     reader: &mut PembacaMqtt<'_>,
@@ -876,33 +1035,51 @@ async fn tunggu_balasan_mqtt<S: AsyncRead + AsyncWrite>(
     expected_type: u8,
     expected_pid: Option<u16>,
 ) -> Result<(), ()> {
-    for _ in 0..32 {
+    let t_mulai = ctx.t_boot.elapsed().as_millis();
+    const TIMEOUT_ACK_MS: u64 = 10_000;
+
+    for _ in 0..64 {
+        if ctx.t_boot.elapsed().as_millis().saturating_sub(t_mulai) > TIMEOUT_ACK_MS {
+            println!("[MQTT] Timeout menunggu ACK tipe {}", expected_type);
+            return Err(());
+        }
         let pkt = reader.baca_paket(stream, pkt_buf).await?;
         if pkt.terpotong {
             continue;
         }
         match pkt.pkt_type {
             3 => {
-                // PUBLISH masuk dari broker (mis. ota/offer / ota/chunk)
-                if let Some((topic, qos, pid, payload)) = urai_publish(pkt.flags, &pkt_buf[..pkt.len]) {
+                if let Some((topic, qos, pid, payload)) =
+                    urai_publish(pkt.flags, &pkt_buf[..pkt.len])
+                {
                     tangani_publish_masuk(stream, ctx, topic, qos, pid, payload).await?;
                 }
             }
-            4 | 9 => {
-                // PUBACK (4) atau SUBACK (9)
-                let pid_in = if pkt.len >= 2 {
-                    Some(((pkt_buf[0] as u16) << 8) | (pkt_buf[1] as u16))
-                } else {
-                    None
-                };
-                if pkt.pkt_type == expected_type
-                    && (expected_pid.is_none() || pid_in == expected_pid)
-                {
-                    return Ok(());
+            4 => {
+                // PUBACK: wajib 2 byte packet_id cocok
+                if expected_type == 4 && pkt.len >= 2 {
+                    let pid_in = ((pkt_buf[0] as u16) << 8) | (pkt_buf[1] as u16);
+                    if expected_pid.is_none() || expected_pid == Some(pid_in) {
+                        return Ok(());
+                    }
+                }
+            }
+            9 => {
+                // SUBACK: wajib 2 byte packet_id cocok + return code != 0x80 (MQTT 3.1.1)
+                if expected_type == 9 && pkt.len >= 3 {
+                    let pid_in = ((pkt_buf[0] as u16) << 8) | (pkt_buf[1] as u16);
+                    let rc = pkt_buf[2];
+                    if expected_pid.is_none() || expected_pid == Some(pid_in) {
+                        if rc <= 0x02 {
+                            return Ok(());
+                        } else {
+                            println!("[MQTT] SUBACK ditolak broker (rc={:#x})", rc);
+                            return Err(());
+                        }
+                    }
                 }
             }
             13 => {
-                // PINGRESP
                 if expected_type == 13 {
                     return Ok(());
                 }
@@ -910,7 +1087,11 @@ async fn tunggu_balasan_mqtt<S: AsyncRead + AsyncWrite>(
             _ => {}
         }
     }
-    Ok(())
+    println!(
+        "[MQTT] Batas paket terlampaui tanpa menerima ACK tipe {}",
+        expected_type
+    );
+    Err(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -920,7 +1101,9 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
     pkt_buf: &mut [u8],
     chunk_buf: &mut [u8; 2048],
     flash: &mut FlashStorage<'static>,
+    wdt: &mut Wdt<TIMG1<'static>>,
     boot_id: u32,
+    reset_reason: &'static str,
     t_boot: Instant,
     sumber: &mut SumberReplay,
     limiter: &mut PembatasLaju,
@@ -939,11 +1122,12 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
     let slot_aktif = KlienOta::slot_aktif_kode(flash);
     let slot_pasif = if slot_aktif == "A" { "B" } else { "A" };
 
-    // 1. Kirim CONNECT + LWT state/online (offline/will, QoS 1, retained) + auth
+    // 1. Kirim CONNECT + LWT state/online (msg_seq unik per sesi reconnect!)
+    *msg_seq = msg_seq.wrapping_add(1);
     let lwt_json = buat_muatan_online(
         MQTT_DEVICE_ID,
         boot_id,
-        0,
+        *msg_seq,
         t_boot.elapsed().as_millis(),
         "1970-01-01T00:00:00Z",
         false,
@@ -961,11 +1145,17 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
     // Baca CONNACK (type 2, len 2: [ack_flags, return_code])
     match reader.baca_paket(stream, pkt_buf).await {
         Ok(pkt) if pkt.pkt_type == 2 && pkt.len >= 2 && pkt_buf[1] == 0x00 => {
-            println!("[MQTT] CONNACK OK (slot={}, boot_id={:08x})!", slot_aktif, boot_id);
+            println!(
+                "[MQTT] CONNACK OK (slot={}, fw={}, boot_id={:08x}, reset={})!",
+                slot_aktif, FW_VERSION, boot_id, reset_reason
+            );
         }
         Ok(pkt) => {
             let rc = if pkt.len >= 2 { pkt_buf[1] } else { 0xFF };
-            println!("[MQTT] CONNACK ditolak (type={}, rc={:#x}), cek username/password.", pkt.pkt_type, rc);
+            println!(
+                "[MQTT] CONNACK ditolak (type={}, rc={:#x}), cek username/password.",
+                pkt.pkt_type, rc
+            );
             return;
         }
         Err(_) => {
@@ -983,7 +1173,9 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
     let mut ctx = KonteksSesi {
         boot_id,
         t_boot,
+        reset_reason,
         flash,
+        wdt,
         klien_ota: &mut klien_ota,
         ota_mulai_ms: &mut ota_mulai_ms,
         ota_timeout_unduh_s: &mut ota_timeout_unduh_s,
@@ -994,7 +1186,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
         chunk_buf,
     };
 
-    // 2. Terbitkan state/online (online/boot, QoS 1, retained) dan tunggu PUBACK
+    // 2. Terbitkan state/online (online/boot, QoS 1, retained) dan wajib terima PUBACK
     *ctx.msg_seq = ctx.msg_seq.wrapping_add(1);
     let online_json = buat_muatan_online(
         MQTT_DEVICE_ID,
@@ -1016,15 +1208,36 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
             .await
             .is_err()
     {
+        *publish_gagal = publish_gagal.saturating_add(1);
         return;
     }
 
-    // 3. Uji Mandiri (SELF_TEST) otomatis jika baru boot dari slot OTA PendingVerify (Lampiran B.4)
-    if KlienOta::cek_pending_verify_flash(ctx.flash) {
-        println!("[OTA] Terdeteksi image PendingVerify! Menjalankan SELF_TEST...");
+    // 3. Pemulihan metadata kampanye OTA dari partisi `storage` & pelaksanaan SELF_TEST / laporan rollback
+    let persisten: Option<PersistenKampanyeOta> = KlienOta::muat_persisten_flash(ctx.flash);
+    let pending_verify = KlienOta::cek_pending_verify_flash(ctx.flash);
+
+    if pending_verify {
+        let mut camp_st: String<64> = String::new();
+        let timeout_st_s: u32 = if let Some(ref p) = persisten {
+            let _ = camp_st.push_str(p.campaign_id.as_str());
+            ctx.klien_ota.campaign_id = p.campaign_id.clone();
+            ctx.klien_ota.fw_version_sasaran = p.fw_version_sasaran.clone();
+            p.timeout_self_test_s
+        } else {
+            let _ = camp_st.push_str("ota-pending-verify");
+            30
+        };
+
+        println!(
+            "[OTA] Terdeteksi PendingVerify (campaign='{}', timeout={}s)! Menjalankan SELF_TEST...",
+            camp_st.as_str(),
+            timeout_st_s
+        );
         ctx.klien_ota.state = OtaState::Rebooting;
         ctx.klien_ota.masuk_self_test();
-        if let Ok(pid_st) = terbit_ota_status(
+
+        // Butir 3 SELF_TEST: jaringan nyata diverifikasi dari PUBACK status SELF_TEST!
+        let jaringan_ok = match terbit_ota_status(
             stream,
             ctx.klien_ota,
             boot_id,
@@ -1032,37 +1245,91 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
             ctx.pkt_id,
             t_boot,
             topik_ota_status,
-            "ota-boot-verify",
+            camp_st.as_str(),
         )
         .await
         {
-            let _ = tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_st)).await;
-        }
-
-        let inf_ok = KlienOta::uji_mandiri_inferensi();
-        let st_akhir = ctx.klien_ota.selesaikan_self_test(true, inf_ok, true);
-        if st_akhir == OtaState::Confirmed {
-            let _ = KlienOta::konfirmasi_slot_aktif_flash(ctx.flash);
-            println!("[OTA] SELF_TEST LULUS -> CONFIRMED (otadata ditandai Valid)!");
-            if let Ok(pid_cf) = terbit_ota_status(
-                stream,
-                ctx.klien_ota,
-                boot_id,
-                ctx.msg_seq,
-                ctx.pkt_id,
-                t_boot,
-                topik_ota_status,
-                "ota-boot-verify",
-            )
-            .await
-            {
-                let _ =
-                    tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_cf)).await;
+            Ok(pid_st) => {
+                tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_st))
+                    .await
+                    .is_ok()
             }
-            ctx.klien_ota.kembali_idle(Some("kampanye_selesai"));
+            Err(_) => false,
+        };
+
+        // Butir 1 & 2 SELF_TEST: pemeriksaan perangkat/partisi/replay & inferensi 4 vektor acuan nyata
+        let perangkat_ok = KlienOta::uji_kesehatan_perangkat(ctx.flash);
+        let inferensi_ok = KlienOta::uji_mandiri_inferensi();
+        let tepat_waktu = t_boot.elapsed().as_secs() <= timeout_st_s as u64;
+
+        println!(
+            "[OTA] Hasil SELF_TEST: perangkat_ok={} inferensi_ok={} jaringan_ok={} tepat_waktu={}",
+            perangkat_ok, inferensi_ok, jaringan_ok, tepat_waktu
+        );
+
+        if perangkat_ok && inferensi_ok && jaringan_ok && tepat_waktu {
+            // WAJIB: konfirmasi otadata dulu sebelum menerbitkan CONFIRMED!
+            if KlienOta::konfirmasi_slot_aktif_flash(ctx.flash).is_ok() {
+                ctx.klien_ota.selesaikan_self_test(true, true, true);
+                let _ = KlienOta::hapus_persisten_flash(ctx.flash);
+                // Re-arm watchdog ke jendela operasional 60 detik setelah CONFIRMED
+                ctx.wdt
+                    .set_timeout(MwdtStage::Stage0, HalDuration::from_millis(60_000));
+                ctx.wdt.feed();
+                println!("[OTA] SELF_TEST LULUS -> CONFIRMED (otadata ditandai Valid)!");
+                if let Ok(pid_cf) = terbit_ota_status(
+                    stream,
+                    ctx.klien_ota,
+                    boot_id,
+                    ctx.msg_seq,
+                    ctx.pkt_id,
+                    t_boot,
+                    topik_ota_status,
+                    camp_st.as_str(),
+                )
+                .await
+                {
+                    let _ = tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_cf))
+                        .await;
+                }
+                ctx.klien_ota.kembali_idle(Some("kampanye_selesai"));
+            } else {
+                println!("[OTA] Gagal menandai otadata Valid -> memicu rollback aman!");
+                ctx.klien_ota.selesaikan_self_test(false, inferensi_ok, jaringan_ok);
+                let _ = ctx
+                    .klien_ota
+                    .simpan_persisten_flash(ctx.flash, StatusPersisten::RollbackDipicu);
+                let _ = KlienOta::tandai_rollback_flash(ctx.flash);
+                if let Ok(pid_rb) = terbit_ota_status(
+                    stream,
+                    ctx.klien_ota,
+                    boot_id,
+                    ctx.msg_seq,
+                    ctx.pkt_id,
+                    t_boot,
+                    topik_ota_status,
+                    camp_st.as_str(),
+                )
+                .await
+                {
+                    let _ = tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_rb))
+                        .await;
+                }
+                Timer::after(Duration::from_millis(500)).await;
+                software_reset();
+            }
         } else {
+            if !tepat_waktu {
+                ctx.klien_ota.picu_rollback_timeout();
+            } else {
+                ctx.klien_ota
+                    .selesaikan_self_test(perangkat_ok, inferensi_ok, jaringan_ok);
+            }
+            let _ = ctx
+                .klien_ota
+                .simpan_persisten_flash(ctx.flash, StatusPersisten::RollbackDipicu);
             let _ = KlienOta::tandai_rollback_flash(ctx.flash);
-            println!("[OTA] SELF_TEST GAGAL -> ROLLED_BACK, reboot ke slot sebelumnya...");
+            println!("[OTA] SELF_TEST GAGAL -> ROLLED_BACK, reboot ke slot lama...");
             if let Ok(pid_rb) = terbit_ota_status(
                 stream,
                 ctx.klien_ota,
@@ -1071,7 +1338,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
                 ctx.pkt_id,
                 t_boot,
                 topik_ota_status,
-                "ota-boot-verify",
+                camp_st.as_str(),
             )
             .await
             {
@@ -1081,9 +1348,47 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
             Timer::after(Duration::from_millis(500)).await;
             software_reset();
         }
+    } else if let Some(ref p) = persisten {
+        // Boot kembali ke slot lama pasca rollback (baik karena self_test_gagal maupun watchdog bootloader!)
+        if p.status == StatusPersisten::RollbackDipicu
+            || (p.status == StatusPersisten::MenungguSelfTest && slot_aktif == p.slot_lama)
+        {
+            ctx.klien_ota.campaign_id = p.campaign_id.clone();
+            ctx.klien_ota.fw_version_sasaran = p.fw_version_sasaran.clone();
+            ctx.klien_ota.state = OtaState::Rebooting;
+            if p.status == StatusPersisten::RollbackDipicu {
+                ctx.klien_ota.masuk_self_test();
+                ctx.klien_ota.selesaikan_self_test(false, false, false);
+            } else {
+                ctx.klien_ota.picu_rollback_watchdog();
+            }
+            println!(
+                "[OTA] Pulih pada slot lama '{}' (fw={}) pasca rollback campaign='{}'!",
+                slot_aktif,
+                FW_VERSION,
+                p.campaign_id.as_str()
+            );
+            if let Ok(pid_rb) = terbit_ota_status(
+                stream,
+                ctx.klien_ota,
+                boot_id,
+                ctx.msg_seq,
+                ctx.pkt_id,
+                t_boot,
+                topik_ota_status,
+                p.campaign_id.as_str(),
+            )
+            .await
+            {
+                let _ =
+                    tunggu_balasan_mqtt(stream, reader, pkt_buf, &mut ctx, 4, Some(pid_rb)).await;
+            }
+            let _ = KlienOta::hapus_persisten_flash(ctx.flash);
+            ctx.klien_ota.kembali_idle(Some("kampanye_dibatalkan"));
+        }
     }
 
-    // 4. Terbitkan status OTA awal (IDLE) & subscribe topik ota/offer + ota/chunk
+    // 4. Terbitkan status OTA IDLE & subscribe topik ota/offer + ota/chunk (validasi SUBACK)
     if let Ok(pid_idle) = terbit_ota_status(
         stream,
         ctx.klien_ota,
@@ -1100,6 +1405,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
             .await
             .is_err()
         {
+            *publish_gagal = publish_gagal.saturating_add(1);
             return;
         }
     }
@@ -1122,8 +1428,11 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
     // 5. Lingkar telemetri kontinu + penerimaan potongan OTA langsung
     let mut iter_sesi: u32 = 0;
     loop {
-        // Mode pengunduhan OTA aktif: baca paket ota/chunk secara kontinu tanpa jeda 1 detik
+        ctx.wdt.feed();
+
+        // Mode pengunduhan OTA aktif: baca paket ota/chunk secara kontinu
         while ctx.klien_ota.state == OtaState::Downloading {
+            ctx.wdt.feed();
             let up_ms = t_boot.elapsed().as_millis();
             if up_ms.saturating_sub(*ctx.ota_mulai_ms)
                 > (*ctx.ota_timeout_unduh_s as u64).saturating_mul(1000)
@@ -1170,7 +1479,8 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
                 }
                 Ok(_) => {}
                 Err(_) => {
-                    println!("[OTA] Koneksi terputus saat mengunduh potongan, menyambung ulang...");
+                    // Putus koneksi di tengah unduhan -> abort bersih agar firmware aktif tetap utuh
+                    println!("[OTA] Koneksi terputus saat mengunduh potongan (T-OTA-03), menyambung ulang...");
                     return;
                 }
             }
@@ -1178,7 +1488,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
 
         let up_ms = t_boot.elapsed().as_millis();
         if limiter.boleh_terbit(up_ms) {
-            let (no, _label_asli, fitur) = match sumber.berikutnya() {
+            let (_no, sumber_id, _label_asli, fitur) = match sumber.berikutnya() {
                 Some(v) => v,
                 None => {
                     sumber.ulang();
@@ -1190,8 +1500,6 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
             let dt_us = t0.elapsed().as_micros();
 
             *ctx.msg_seq = ctx.msg_seq.wrapping_add(1);
-            let mut src_id: String<32> = String::new();
-            let _ = write!(&mut src_id, "D2:replay:{:03}", no);
             let payload = buat_muatan_inference(
                 MQTT_DEVICE_ID,
                 boot_id,
@@ -1201,7 +1509,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
                 false,
                 &hasil,
                 dt_us,
-                &src_id,
+                sumber_id,
             )
             .unwrap();
             let pid_inf = *ctx.pkt_id;
@@ -1222,6 +1530,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
 
             if iter_sesi % 30 == 0 {
                 *ctx.msg_seq = ctx.msg_seq.wrapping_add(1);
+                let rssi_aktual = RSSI_TERAKHIR_DBM.load(Ordering::Relaxed);
                 let hlth = buat_muatan_health(
                     MQTT_DEVICE_ID,
                     boot_id,
@@ -1230,10 +1539,10 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
                     "1970-01-01T00:00:00Z",
                     false,
                     esp_alloc::HEAP.free() as u32,
-                    -55,
+                    rssi_aktual,
                     reconnect_count,
                     *publish_gagal,
-                    "power_on",
+                    ctx.reset_reason,
                     slot_aktif,
                 )
                 .unwrap();
@@ -1247,6 +1556,7 @@ async fn jalankan_sesi_mqtt<S: AsyncRead + AsyncWrite>(
                             .await
                             .is_err()
                     {
+                        *publish_gagal = publish_gagal.saturating_add(1);
                         return;
                     }
                 }
@@ -1282,19 +1592,43 @@ async fn resolusi_host_ipv4(stack: &Stack<'static>, host: &str) -> Option<Ipv4Ad
     }
 }
 
-/// Menjalankan klien Wi-Fi + DHCP + DNS + TLS 1.3 + MQTT 3.1.1 + OTA nyata untuk mode `replay` kontinu.
+/// Memeriksa batas waktu `timeout_self_test_s` saat image berstatus `PendingVerify`.
+/// Jika tenggat terlampaui (mis. Wi-Fi/DNS/TLS/broker gagal), langsung tandai Invalid & rollback.
+fn cek_tenggat_pending_verify(
+    flash: &mut FlashStorage<'static>,
+    pending_verify: bool,
+    timeout_st_s: u32,
+    t_boot: Instant,
+) {
+    if pending_verify && t_boot.elapsed().as_secs() >= timeout_st_s as u64 {
+        println!(
+            "[OTA] Tenggat SELF_TEST ({}s) terlampaui sebelum terhubung ke broker -> rollback!",
+            timeout_st_s
+        );
+        let _ = KlienOta::tandai_rollback_flash(flash);
+        software_reset();
+    }
+}
+
+/// Menjalankan klien Wi-Fi + DHCP + DNS + TLS 1.3 (CA terverifikasi) + MQTT 3.1.1 + OTA nyata.
 #[allow(clippy::too_many_arguments)]
 pub async fn jalankan_klien_mqtt_wifi(
     spawner: Spawner,
     wifi_periph: WIFI<'static>,
     flash: &mut FlashStorage<'static>,
+    wdt: &mut Wdt<TIMG1<'static>>,
     boot_id: u32,
+    reset_reason: &'static str,
     ssid: &'static str,
     pass: Option<&'static str>,
     broker_host: &'static str,
     t_boot: Instant,
 ) -> ! {
     let broker_port = parse_port();
+    let pending_verify = KlienOta::cek_pending_verify_flash(flash);
+    let timeout_st_s = KlienOta::muat_persisten_flash(flash)
+        .map(|p| p.timeout_self_test_s)
+        .unwrap_or(30);
 
     let controller = WifiController::new(wifi_periph, Default::default())
         .expect("gagal inisialisasi WifiController");
@@ -1305,11 +1639,18 @@ pub async fn jalankan_klien_mqtt_wifi(
     let (stack, runner): (Stack<'static>, Runner<'static, Interface>) =
         embassy_net::new(sta_iface, net_cfg, STACK_RESOURCES.init(StackResources::new()), seed);
 
-    spawner.spawn(wifi_connection_task(controller, ssid, pass).expect("gagal spawn wifi_connection_task"));
+    spawner.spawn(
+        wifi_connection_task(controller, ssid, pass).expect("gagal spawn wifi_connection_task"),
+    );
     spawner.spawn(net_runner_task(runner).expect("gagal spawn net_runner_task"));
 
     println!("[NET] Menunggu IP DHCP...");
     loop {
+        if !pending_verify {
+            wdt.feed();
+        } else {
+            cek_tenggat_pending_verify(flash, pending_verify, timeout_st_s, t_boot);
+        }
         if let Some(cfg) = stack.config_v4() {
             println!("[NET] IPv4 diperoleh: {}", cfg.address);
             break;
@@ -1349,9 +1690,16 @@ pub async fn jalankan_klien_mqtt_wifi(
     let pakai_tls = broker_port == 8883;
 
     loop {
+        let still_pending = KlienOta::cek_pending_verify_flash(flash);
+        if !still_pending {
+            wdt.feed();
+        } else {
+            cek_tenggat_pending_verify(flash, still_pending, timeout_st_s, t_boot);
+        }
+
         let Some(broker_ip) = resolusi_host_ipv4(&stack, broker_host).await else {
             reconnect_count = reconnect_count.saturating_add(1);
-            Timer::after(Duration::from_secs(5)).await;
+            Timer::after(Duration::from_secs(3)).await;
             continue;
         };
 
@@ -1366,9 +1714,9 @@ pub async fn jalankan_klien_mqtt_wifi(
             broker_port
         );
         if let Err(e) = socket.connect((broker_ip, broker_port)).await {
-            println!("[MQTT] Gagal sambung TCP: {:?}, ulang 5 detik...", e);
+            println!("[MQTT] Gagal sambung TCP: {:?}, ulang 3 detik...", e);
             reconnect_count = reconnect_count.saturating_add(1);
-            Timer::after(Duration::from_secs(5)).await;
+            Timer::after(Duration::from_secs(3)).await;
             continue;
         }
 
@@ -1380,26 +1728,47 @@ pub async fn jalankan_klien_mqtt_wifi(
                 .enable_rsa_signatures();
             let mut tls = TlsConnection::new(socket, tls_rx, tls_tx);
             let rng = EspCryptoRng(Rng::new());
-            if let Err(e) = tls
+
+            #[cfg(feature = "tls-verify")]
+            let open_res = tls
+                .open(TlsContext::new(
+                    &tls_cfg,
+                    VerifiedTlsProvider::new(rng, DIGICERT_GLOBAL_ROOT_G2_DER),
+                ))
+                .await;
+
+            #[cfg(not(feature = "tls-verify"))]
+            let open_res = tls
                 .open(TlsContext::new(
                     &tls_cfg,
                     UnsecureProvider::new::<Aes128GcmSha256>(rng),
                 ))
-                .await
-            {
-                println!("[TLS] Handshake TLS gagal: {:?}, ulang 5 detik...", e);
+                .await;
+
+            if let Err(e) = open_res {
+                println!("[TLS] Handshake/verifikasi TLS gagal: {:?}, ulang 5 detik...", e);
                 reconnect_count = reconnect_count.saturating_add(1);
                 Timer::after(Duration::from_secs(5)).await;
                 continue;
             }
-            println!("[TLS] Handshake TLS 1.3 + SNI '{}' berhasil!", broker_host);
+            println!(
+                "[TLS] Handshake TLS 1.3 + SNI '{}' {} berhasil!",
+                broker_host,
+                if cfg!(feature = "tls-verify") {
+                    "(CA DigiCert G2 terverifikasi)"
+                } else {
+                    "(tanpa verifikasi CA)"
+                }
+            );
             jalankan_sesi_mqtt(
                 &mut tls,
                 &mut reader,
                 pkt_buf,
                 chunk_buf,
                 flash,
+                wdt,
                 boot_id,
+                reset_reason,
                 t_boot,
                 &mut sumber,
                 &mut limiter,
@@ -1423,7 +1792,9 @@ pub async fn jalankan_klien_mqtt_wifi(
                 pkt_buf,
                 chunk_buf,
                 flash,
+                wdt,
                 boot_id,
+                reset_reason,
                 t_boot,
                 &mut sumber,
                 &mut limiter,

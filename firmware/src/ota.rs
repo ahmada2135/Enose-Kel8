@@ -1,6 +1,7 @@
-//! Mesin keadaan klien OTA lengkap (10 keadaan wajib — Gambar 10.1 & Lampiran B)
-//! beserta driver penulisan partisi SPI Flash A/B nyata (`esp-storage` + `OtaUpdater`)
-//! dan verifikasi `SHA-256` perangkat keras.
+//! Mesin keadaan klien OTA lengkap (10 keadaan wajib — Gambar 10.1 & Lampiran B),
+//! penulisan partisi SPI Flash A/B nyata (`esp-storage` + `esp-bootloader-esp-idf`),
+//! persistensi metadata kampanye pada partisi `storage` (`0x620000`) ber-CRC32,
+//! verifikasi `SHA-256` nyata, uji mandiri 3-butir (`SELF_TEST`), dan rollback aman.
 
 #![allow(dead_code)]
 
@@ -8,15 +9,18 @@ use core::fmt::Write;
 use esp_bootloader_esp_idf::ota::OtaImageState;
 use esp_bootloader_esp_idf::ota_updater::OtaUpdater;
 use esp_bootloader_esp_idf::partitions::{
-    read_partition_table, AppPartitionSubType, PartitionTable, PartitionType,
+    read_partition_table, AppPartitionSubType, DataPartitionSubType, PartitionTable, PartitionType,
     PARTITION_TABLE_MAX_LEN,
 };
 use esp_storage::FlashStorage;
 use heapless::String;
 use sha2::{Digest, Sha256};
 
+use crate::akuisisi::SumberReplay;
+#[cfg(not(feature = "uji-rollback-gagal"))]
 use crate::inferensi;
 use crate::telemetri::{FW_VERSION, SCHEMA_VERSION};
+#[cfg(not(feature = "uji-rollback-gagal"))]
 use crate::vektor_acuan;
 
 /// Ukuran slot partisi `ota_0` / `ota_1` pada `firmware/partisi.csv` (3 MiB).
@@ -24,6 +28,61 @@ pub const UKURAN_SLOT_OTA_BYTE: u32 = 3 * 1024 * 1024;
 /// Mendukung hingga 1536 potongan x 2048 B = 3 MiB penuh (192 byte bitmap).
 pub const MAKS_CHUNKS_LACAK: usize = 1536;
 const BITMAP_BYTES: usize = MAKS_CHUNKS_LACAK / 8;
+
+/// Rekor persistensi kampanye OTA di sektor 0 partisi `storage` (`0x620000`, 256 byte).
+const PERSIST_MAGIC: [u8; 4] = *b"OTA8";
+const PERSIST_VERSION: u8 = 1;
+const PERSIST_RECORD_LEN: usize = 256;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatusPersisten {
+    Kosong = 0,
+    MenungguSelfTest = 1,
+    Terkonfirmasi = 2,
+    RollbackDipicu = 3,
+}
+
+#[derive(Debug, Clone)]
+pub struct PersistenKampanyeOta {
+    pub status: StatusPersisten,
+    pub timeout_self_test_s: u32,
+    pub fw_version_code_lama: u32,
+    pub fw_version_code_sasaran: u32,
+    pub slot_lama: &'static str,
+    pub slot_sasaran: &'static str,
+    pub campaign_id: String<64>,
+    pub fw_version_lama: String<32>,
+    pub fw_version_sasaran: String<32>,
+    pub fw_sha256_sasaran: String<64>,
+}
+
+fn hitung_crc32(data: &[u8]) -> u32 {
+    let mut crc: u32 = 0xFFFF_FFFF;
+    for &b in data {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+fn tulis_str_tetap(dst: &mut [u8], s: &str) {
+    dst.fill(0);
+    let bytes = s.as_bytes();
+    let n = bytes.len().min(dst.len());
+    dst[..n].copy_from_slice(&bytes[..n]);
+}
+
+fn baca_str_tetap<const N: usize>(src: &[u8]) -> String<N> {
+    let end = src.iter().position(|&b| b == 0).unwrap_or(src.len());
+    let mut out = String::new();
+    if let Ok(s) = core::str::from_utf8(&src[..end]) {
+        let _ = out.push_str(s);
+    }
+    out
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct UjiFlashOtaHasil {
@@ -81,6 +140,10 @@ pub struct ManifesOta<'a> {
     pub timeout_self_test_s: u32,
 }
 
+pub fn cek_hex_64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 pub struct KlienOta {
     pub state: OtaState,
     pub state_sebelumnya: Option<OtaState>,
@@ -89,6 +152,7 @@ pub struct KlienOta {
     pub fw_version_berjalan: String<32>,
     pub fw_version_code_berjalan: u32,
     pub fw_version_sasaran: String<32>,
+    pub fw_version_code_sasaran: u32,
     pub fw_sha256_sasaran: String<64>,
     pub fw_size_byte: u32,
     pub slot_aktif: &'static str,
@@ -96,6 +160,8 @@ pub struct KlienOta {
     pub chunk_diterima: u32,
     pub chunk_total: u32,
     pub chunk_size_byte: u32,
+    pub timeout_unduh_s: u32,
+    pub timeout_self_test_s: u32,
     bitmap_chunk: [u8; BITMAP_BYTES],
 }
 
@@ -111,6 +177,7 @@ impl KlienOta {
             fw_version_berjalan: fw_cur,
             fw_version_code_berjalan,
             fw_version_sasaran: String::new(),
+            fw_version_code_sasaran: 0,
             fw_sha256_sasaran: String::new(),
             fw_size_byte: 0,
             slot_aktif: "A",
@@ -118,6 +185,8 @@ impl KlienOta {
             chunk_diterima: 0,
             chunk_total: 0,
             chunk_size_byte: 2048,
+            timeout_unduh_s: 120,
+            timeout_self_test_s: 30,
             bitmap_chunk: [0_u8; BITMAP_BYTES],
         }
     }
@@ -128,48 +197,109 @@ impl KlienOta {
         self.alasan = alasan;
     }
 
-    /// Menerima manifes di `ota/offer` (IDLE -> OFFERED -> DOWNLOADING / FAILED).
-    pub fn terima_manifes(&mut self, m: &ManifesOta<'_>) -> OtaState {
+    /// Tahap 1 penerimaan manifes: masuk ke keadaan `OFFERED` (agar status `OFFERED`
+    /// dapat diterbitkan secara eksplisit sebelum validasi -> `DOWNLOADING` / `FAILED`).
+    pub fn mulai_offer(&mut self, m: &ManifesOta<'_>) -> bool {
+        if self.state != OtaState::Idle {
+            return false;
+        }
         self.transisi(OtaState::Offered, None);
         self.campaign_id.clear();
         let _ = self.campaign_id.push_str(m.campaign_id);
         self.fw_version_sasaran.clear();
         let _ = self.fw_version_sasaran.push_str(m.fw_version);
+        self.fw_version_code_sasaran = m.fw_version_code;
         self.fw_sha256_sasaran.clear();
         let _ = self.fw_sha256_sasaran.push_str(m.fw_sha256);
         self.fw_size_byte = m.fw_size_byte;
         self.chunk_total = m.chunk_count;
         self.chunk_size_byte = m.chunk_size_byte;
+        self.timeout_unduh_s = m.timeout_unduh_s;
+        self.timeout_self_test_s = m.timeout_self_test_s;
         self.chunk_diterima = 0;
         self.bitmap_chunk = [0_u8; BITMAP_BYTES];
+        true
+    }
 
+    /// Tahap 2 penerimaan manifes: validasi ketat seluruh medan (OFFERED -> DOWNLOADING / FAILED).
+    pub fn validasi_offer(&mut self, m: &ManifesOta<'_>) -> OtaState {
+        if self.state != OtaState::Offered {
+            return self.state;
+        }
+        if m.campaign_id.is_empty()
+            || m.fw_version.is_empty()
+            || m.fw_version_code == 0
+            || !cek_hex_64(m.fw_sha256)
+            || m.timeout_unduh_s < 10
+            || m.timeout_self_test_s < 5
+        {
+            self.transisi(OtaState::Failed, Some("manifes_tidak_sah"));
+            return self.state;
+        }
         if m.fw_version_code <= self.fw_version_code_berjalan && !m.allow_downgrade {
             self.transisi(OtaState::Failed, Some("versi_turun"));
             return self.state;
         }
-        if self.fw_version_code_berjalan < m.min_fw_version_code || m.fw_sha256.len() != 64 {
+        if self.fw_version_code_berjalan < m.min_fw_version_code {
             self.transisi(OtaState::Failed, Some("manifes_tidak_sah"));
             return self.state;
         }
-        if m.fw_size_byte == 0
-            || m.fw_size_byte > UKURAN_SLOT_OTA_BYTE
-            || m.chunk_count == 0
-            || (m.chunk_count as usize) > MAKS_CHUNKS_LACAK
-        {
+        if m.chunk_size_byte == 0 || m.chunk_size_byte > 2048 || (m.chunk_size_byte % 4) != 0 {
+            self.transisi(OtaState::Failed, Some("manifes_tidak_sah"));
+            return self.state;
+        }
+        if m.fw_size_byte == 0 || m.fw_size_byte > UKURAN_SLOT_OTA_BYTE {
             self.transisi(OtaState::Failed, Some("ukuran_melebihi_slot"));
             return self.state;
         }
-
+        let expected_chunks = m.fw_size_byte.div_ceil(m.chunk_size_byte);
+        if m.chunk_count == 0
+            || m.chunk_count != expected_chunks
+            || (m.chunk_count as usize) > MAKS_CHUNKS_LACAK
+        {
+            self.transisi(OtaState::Failed, Some("manifes_tidak_sah"));
+            return self.state;
+        }
         self.transisi(OtaState::Downloading, None);
         self.state
     }
 
-    /// Menerima nomor potongan `seq` secara idempoten (T-OTA-07).
+    /// Pembantu ringkas (dipakai skenario uji lokal): IDLE -> OFFERED -> DOWNLOADING / FAILED.
+    pub fn terima_manifes(&mut self, m: &ManifesOta<'_>) -> OtaState {
+        if !self.mulai_offer(m) {
+            return self.state;
+        }
+        self.validasi_offer(m)
+    }
+
+    /// Memeriksa apakah potongan `seq` sudah pernah diterima sebelumnya (idempoten).
+    pub fn potongan_sudah_diterima(&self, seq: u32) -> bool {
+        let idx = seq as usize;
+        if idx >= MAKS_CHUNKS_LACAK {
+            return false;
+        }
+        (self.bitmap_chunk[idx / 8] & (1_u8 << (idx % 8))) != 0
+    }
+
+    /// Menghitung panjang byte sah yang diharapkan untuk potongan ke-`seq`.
+    pub fn panjang_potongan_diharapkan(&self, seq: u32) -> Option<usize> {
+        if seq >= self.chunk_total || self.chunk_size_byte == 0 {
+            return None;
+        }
+        let offset = seq.checked_mul(self.chunk_size_byte)?;
+        if offset >= self.fw_size_byte {
+            return None;
+        }
+        let sisa = self.fw_size_byte - offset;
+        Some(sisa.min(self.chunk_size_byte) as usize)
+    }
+
+    /// Menandai nomor potongan `seq` secara idempoten (T-OTA-07).
     pub fn terima_potongan(&mut self, seq: u32) -> Option<u32> {
         if self.state != OtaState::Downloading || seq >= self.chunk_total {
             return None;
         }
-        let offset_byte = seq.saturating_mul(self.chunk_size_byte);
+        let offset_byte = seq.checked_mul(self.chunk_size_byte)?;
         let idx = seq as usize;
         if idx < MAKS_CHUNKS_LACAK {
             let byte_i = idx / 8;
@@ -196,6 +326,7 @@ impl KlienOta {
     }
 
     /// Menulis potongan biner nyata ke slot pasif SPI Flash pada offset idempoten `seq * chunk_size_byte`.
+    /// Potongan duplikat yang sudah tercatat pada bitmap langsung dilewati tanpa menghapus flash ulang.
     pub fn tulis_potongan_flash(
         &mut self,
         flash: &mut FlashStorage<'_>,
@@ -205,7 +336,26 @@ impl KlienOta {
         if self.state != OtaState::Downloading || seq >= self.chunk_total {
             return Err("state_atau_seq_tidak_sah");
         }
-        let offset = seq.saturating_mul(self.chunk_size_byte);
+        let expected_len = self
+            .panjang_potongan_diharapkan(seq)
+            .ok_or("panjang_potongan_tidak_sah")?;
+        if data.len() != expected_len {
+            return Err("panjang_potongan_tidak_cocok");
+        }
+        let offset = seq
+            .checked_mul(self.chunk_size_byte)
+            .ok_or("offset_overflow")?;
+        let akhir = offset
+            .checked_add(data.len() as u32)
+            .ok_or("offset_overflow")?;
+        if akhir > self.fw_size_byte || akhir > UKURAN_SLOT_OTA_BYTE {
+            return Err("melebihi_batas_slot");
+        }
+        // Idempoten aman: jangan tulis/hapus sektor flash ulang jika seq sudah masuk sah
+        if self.potongan_sudah_diterima(seq) {
+            return Ok(());
+        }
+
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
         let pasif_sub = Self::subtipe_slot_pasif(&pt);
@@ -256,7 +406,9 @@ impl KlienOta {
         for b in digest {
             let _ = write!(&mut hex_str, "{:02x}", b);
         }
-        let cocok = hex_str.as_str().eq_ignore_ascii_case(self.fw_sha256_sasaran.as_str());
+        let cocok = hex_str
+            .as_str()
+            .eq_ignore_ascii_case(self.fw_sha256_sasaran.as_str());
         self.verifikasi_hash(cocok);
         cocok
     }
@@ -288,35 +440,71 @@ impl KlienOta {
     }
 
     pub fn picu_rollback_watchdog(&mut self) -> OtaState {
-        if self.state == OtaState::Rebooting {
+        if self.state == OtaState::Rebooting || self.state == OtaState::SelfTest {
             self.transisi(OtaState::RolledBack, Some("boot_gagal_watchdog"));
         }
         self.state
     }
 
+    pub fn picu_rollback_timeout(&mut self) -> OtaState {
+        self.transisi(OtaState::RolledBack, Some("self_test_timeout"));
+        self.state
+    }
+
     pub fn masuk_self_test(&mut self) -> OtaState {
-        if self.state == OtaState::Rebooting {
+        if self.state == OtaState::Rebooting || self.state == OtaState::Idle {
             self.transisi(OtaState::SelfTest, None);
         }
         self.state
     }
 
-    /// Menjalankan uji mandiri inferensi atas vektor acuan #0 (Lampiran B.4 butir 2).
-    pub fn uji_mandiri_inferensi() -> bool {
-        let hasil = inferensi::jalankan_inferensi(&vektor_acuan::VEKTOR_UJI[0]);
-        let label_py = vektor_acuan::LABEL_ACUAN_PY_F32[0] as usize;
-        if hasil.label_idx != label_py {
+    /// Butir 1 SELF_TEST (Lampiran B.4, penyesuaian mode `replay`):
+    /// Memeriksa tabel partisi, partisi boot perangkat keras, ruang heap minimum, dan
+    /// integritas seluruh 100 cuplikan D2 tertanam (tanpa sensor gas/ADC eksternal).
+    pub fn uji_kesehatan_perangkat(flash: &mut FlashStorage<'_>) -> bool {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let Ok(pt) = read_partition_table(flash, &mut pt_buf) else {
+            return false;
+        };
+        if !matches!(pt.booted_partition(), Ok(Some(_))) {
             return false;
         }
-        let acuan = &vektor_acuan::KELUARAN_ACUAN_PY_F32[0];
-        for c in 0..acuan.len() {
-            if libm::fabsf(hasil.skor[c] - acuan[c]) > 0.05 {
-                return false;
-            }
+        if esp_alloc::HEAP.free() < 8 * 1024 {
+            return false;
         }
-        true
+        SumberReplay::verifikasi_integritas()
     }
 
+    /// Butir 2 SELF_TEST (Lampiran B.4):
+    /// Menjalankan inferensi TinyML atas 4 vektor acuan D2 (#0, #1, #5, #10)
+    /// dan memastikan label & probabilitas cocok dengan acuan Python f32 (<= 0,05).
+    /// Jika dikompilasi dengan `--features uji-rollback-gagal`, sengaja gagal (T-OTA-04).
+    pub fn uji_mandiri_inferensi() -> bool {
+        #[cfg(feature = "uji-rollback-gagal")]
+        {
+            return false;
+        }
+        #[cfg(not(feature = "uji-rollback-gagal"))]
+        {
+            for idx in [0_usize, 1, 5, 10] {
+                let hasil = inferensi::jalankan_inferensi(&vektor_acuan::VEKTOR_UJI[idx]);
+                let label_py = vektor_acuan::LABEL_ACUAN_PY_F32[idx] as usize;
+                if hasil.label_idx != label_py {
+                    return false;
+                }
+                let acuan = &vektor_acuan::KELUARAN_ACUAN_PY_F32[idx];
+                for c in 0..acuan.len() {
+                    if !hasil.skor[c].is_finite() || libm::fabsf(hasil.skor[c] - acuan[c]) > 0.05 {
+                        return false;
+                    }
+                }
+            }
+            true
+        }
+    }
+
+    /// Menyelesaikan evaluasi SELF_TEST tanpa melakukan swap slot secara buta;
+    /// `slot_aktif` dan `fw_version_berjalan` selalu mengikuti realitas partisi yang sedang boot.
     pub fn selesaikan_self_test(
         &mut self,
         perangkat_ok: bool,
@@ -327,8 +515,6 @@ impl KlienOta {
             return self.state;
         }
         if perangkat_ok && inferensi_ok && jaringan_ok {
-            self.fw_version_berjalan = self.fw_version_sasaran.clone();
-            core::mem::swap(&mut self.slot_aktif, &mut self.slot_sasaran);
             self.transisi(OtaState::Confirmed, None);
         } else {
             self.transisi(OtaState::RolledBack, Some("self_test_gagal"));
@@ -341,25 +527,118 @@ impl KlienOta {
         self.state
     }
 
-    /// Uji penulisan partisi flash A/B nyata pada SPI Flash ESP32-S3 (T-OTA-02 & T-OTA-07).
+    /// Menyimpan metadata kampanye OTA ber-CRC32 ke sektor 0 partisi `storage` (`0x620000`)
+    /// agar tetap utuh lintas reboot (Phase 4 / 9D).
+    pub fn simpan_persisten_flash(
+        &self,
+        flash: &mut FlashStorage<'_>,
+        status: StatusPersisten,
+    ) -> Result<(), &'static str> {
+        let mut rec = [0_u8; PERSIST_RECORD_LEN];
+        rec[0..4].copy_from_slice(&PERSIST_MAGIC);
+        rec[4] = PERSIST_VERSION;
+        rec[5] = status as u8;
+        rec[6] = self.slot_aktif.as_bytes().first().copied().unwrap_or(b'A');
+        rec[7] = self.slot_sasaran.as_bytes().first().copied().unwrap_or(b'B');
+        rec[8..12].copy_from_slice(&self.timeout_self_test_s.to_le_bytes());
+        rec[12..16].copy_from_slice(&self.fw_version_code_berjalan.to_le_bytes());
+        rec[16..20].copy_from_slice(&self.fw_version_code_sasaran.to_le_bytes());
+        tulis_str_tetap(&mut rec[20..84], self.campaign_id.as_str());
+        tulis_str_tetap(&mut rec[84..116], self.fw_version_berjalan.as_str());
+        tulis_str_tetap(&mut rec[116..148], self.fw_version_sasaran.as_str());
+        tulis_str_tetap(&mut rec[148..212], self.fw_sha256_sasaran.as_str());
+        let crc = hitung_crc32(&rec[0..252]);
+        rec[252..256].copy_from_slice(&crc.to_le_bytes());
+
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let st_entry = pt
+            .find_partition(PartitionType::Data(DataPartitionSubType::Spiffs))
+            .map_err(|_| "gagal_cari_storage")?
+            .ok_or("partisi_storage_tidak_ada")?;
+        let mut st = st_entry.as_flash_region(flash);
+        st.write(0, &rec).map_err(|_| "gagal_tulis_persisten")
+    }
+
+    /// Memuat dan memvalidasi metadata kampanye OTA ber-CRC32 dari partisi `storage`.
+    pub fn muat_persisten_flash(flash: &mut FlashStorage<'_>) -> Option<PersistenKampanyeOta> {
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let pt = read_partition_table(flash, &mut pt_buf).ok()?;
+        let st_entry = pt
+            .find_partition(PartitionType::Data(DataPartitionSubType::Spiffs))
+            .ok()??;
+        let mut st = st_entry.as_flash_region(flash);
+        let mut rec = [0_u8; PERSIST_RECORD_LEN];
+        st.read(0, &mut rec).ok()?;
+
+        if rec[0..4] != PERSIST_MAGIC || rec[4] != PERSIST_VERSION {
+            return None;
+        }
+        let expected_crc = u32::from_le_bytes([rec[252], rec[253], rec[254], rec[255]]);
+        if hitung_crc32(&rec[0..252]) != expected_crc {
+            return None;
+        }
+        let status = match rec[5] {
+            1 => StatusPersisten::MenungguSelfTest,
+            2 => StatusPersisten::Terkonfirmasi,
+            3 => StatusPersisten::RollbackDipicu,
+            _ => return None,
+        };
+        let slot_lama = if rec[6] == b'B' { "B" } else { "A" };
+        let slot_sasaran = if rec[7] == b'B' { "B" } else { "A" };
+        let timeout_self_test_s = u32::from_le_bytes([rec[8], rec[9], rec[10], rec[11]]).clamp(10, 180);
+        let fw_version_code_lama = u32::from_le_bytes([rec[12], rec[13], rec[14], rec[15]]);
+        let fw_version_code_sasaran = u32::from_le_bytes([rec[16], rec[17], rec[18], rec[19]]);
+
+        Some(PersistenKampanyeOta {
+            status,
+            timeout_self_test_s,
+            fw_version_code_lama,
+            fw_version_code_sasaran,
+            slot_lama,
+            slot_sasaran,
+            campaign_id: baca_str_tetap(&rec[20..84]),
+            fw_version_lama: baca_str_tetap(&rec[84..116]),
+            fw_version_sasaran: baca_str_tetap(&rec[116..148]),
+            fw_sha256_sasaran: baca_str_tetap(&rec[148..212]),
+        })
+    }
+
+    pub fn hapus_persisten_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let rec = [0_u8; PERSIST_RECORD_LEN];
+        let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+        let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let st_entry = pt
+            .find_partition(PartitionType::Data(DataPartitionSubType::Spiffs))
+            .map_err(|_| "gagal_cari_storage")?
+            .ok_or("partisi_storage_tidak_ada")?;
+        let mut st = st_entry.as_flash_region(flash);
+        st.write(0, &rec).map_err(|_| "gagal_hapus_persisten")
+    }
+
+    /// Uji penulisan partisi flash A/B nyata pada SPI Flash ESP32-S3 (HANYA untuk `--features uji-m5m6`).
+    #[cfg(feature = "uji-m5m6")]
     pub fn uji_flash_partisi_nyata(
         flash: &mut FlashStorage<'_>,
     ) -> Result<UjiFlashOtaHasil, &'static str> {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
-        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
-
-        let slot_aktif = match updater.selected_partition() {
-            Ok(AppPartitionSubType::Ota0) | Ok(AppPartitionSubType::Factory) => "A(ota_0)",
-            Ok(AppPartitionSubType::Ota1) => "B(ota_1)",
-            _ => "A(ota_0)",
+        let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let pasif_sub = Self::subtipe_slot_pasif(&pt);
+        let slot_aktif = if pasif_sub == AppPartitionSubType::Ota1 {
+            "A(ota_0)"
+        } else {
+            "B(ota_1)"
         };
-
-        let (mut pasif, pasif_sub) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
-        let slot_pasif = match pasif_sub {
-            AppPartitionSubType::Ota0 => "A(ota_0)",
-            AppPartitionSubType::Ota1 => "B(ota_1)",
-            _ => "pasif",
+        let slot_pasif = if pasif_sub == AppPartitionSubType::Ota1 {
+            "B(ota_1)"
+        } else {
+            "A(ota_0)"
         };
+        let pasif_entry = pt
+            .find_partition(PartitionType::App(pasif_sub))
+            .map_err(|_| "gagal_slot_pasif")?
+            .ok_or("gagal_slot_pasif")?;
+        let mut pasif = pasif_entry.as_flash_region(flash);
         let ukuran_slot_pasif = pasif.partition_size();
 
         let mut c0 = [0_u8; 2048];
@@ -380,13 +659,17 @@ impl KlienOta {
         // T-OTA-07 NYATA DI FLASH: tulis tidak berurutan & ganda (2, 0, 2, 1, 0)
         let urutan: [(u32, &[u8; 2048]); 5] = [(2, &c2), (0, &c0), (2, &c2), (1, &c1), (0, &c0)];
         for (seq, data) in urutan {
-            pasif.write(seq * 2048, data).map_err(|_| "tulis_flash_gagal")?;
+            pasif
+                .write(seq * 2048, data)
+                .map_err(|_| "tulis_flash_gagal")?;
         }
 
         let mut h_flash = Sha256::new();
         let mut baca_buf = [0_u8; 2048];
         for seq in 0_u32..3 {
-            pasif.read(seq * 2048, &mut baca_buf).map_err(|_| "baca_flash_gagal")?;
+            pasif
+                .read(seq * 2048, &mut baca_buf)
+                .map_err(|_| "baca_flash_gagal")?;
             h_flash.update(&baca_buf);
         }
         let digest_flash: [u8; 32] = h_flash.finalize().into();
@@ -400,7 +683,12 @@ impl KlienOta {
             ukuran_slot_pasif,
             hash_flash_cocok: digest_flash == digest_acuan,
             hash_salah_ditolak: digest_flash != digest_salah,
-            sha256_prefix: [digest_flash[0], digest_flash[1], digest_flash[2], digest_flash[3]],
+            sha256_prefix: [
+                digest_flash[0],
+                digest_flash[1],
+                digest_flash[2],
+                digest_flash[3],
+            ],
         })
     }
 
@@ -409,7 +697,10 @@ impl KlienOta {
         let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
             return false;
         };
-        matches!(updater.current_ota_state(), Ok(OtaImageState::PendingVerify) | Ok(OtaImageState::New))
+        matches!(
+            updater.current_ota_state(),
+            Ok(OtaImageState::PendingVerify) | Ok(OtaImageState::New)
+        )
     }
 
     pub fn slot_aktif_kode(flash: &mut FlashStorage<'_>) -> &'static str {
@@ -418,7 +709,9 @@ impl KlienOta {
             return "A";
         };
         match pt.booted_partition() {
-            Ok(Some(p)) if p.partition_type() == PartitionType::App(AppPartitionSubType::Ota1) => "B",
+            Ok(Some(p)) if p.partition_type() == PartitionType::App(AppPartitionSubType::Ota1) => {
+                "B"
+            }
             _ => "A",
         }
     }
