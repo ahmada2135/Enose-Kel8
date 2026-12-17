@@ -4,26 +4,53 @@ Repositori penugasan kolaboratif Mata Kuliah **Teknologi IoT** (Semester Ganjil 
 
 ## 1. Identitas Kelompok dan Pembagian Kerja
 - **Kelas:** 5A (Edge, Embedded Rust, TinyML)
-- **Nomor Kelompok:** 8
-- **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch). *(Arsip D1 dan D3 beserta skrip inspeksinya telah dibersihkan setelah pembagian tugas P2 agar repositori ringkas; hanya D2 yang dipertahankan.)*
-- **Mode Operasi:** `replay` (cuplikan Dataset D2 di ESP32-S3; mode `live` tidak dijalankan karena tidak menggunakan sensor gas & ADC eksternal)
-- **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal`; `msg_id` menyertakan `boot_id` acak 32-bit perangkat keras serta penerima kampanye OTA langsung via MQTT `ota/offer` & `ota/chunk` ke partisi SPI Flash A/B)
+- **Nomor Kelompok:** 8 (Pasangan Kelas 5C: **Kelompok 9** — Melodya Sembiring `2042241034`, Rizky Wahyu Putra `2042241049`, Rahma Aprillia Putri `2042241063`)
+- **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, klasifikasi 6 gas, 128 fitur, 10 batch, DOI `10.24432/C5MK6M`, CC BY 4.0). *(Arsip D1 & D3 telah dihapus setelah pembagian tugas P2 agar repositori ringkas.)*
+- **Mode Operasi Final:** **`replay-only`** (cuplikan nyata Dataset D2 tertanam di ESP32-S3 dengan `mode: "replay"`, `synthetic: false`; mode `live` / `T-LIV-01` **tidak dijalankan** karena tidak menggunakan sensor gas & ADC eksternal)
+- **Jalur Firmware Rust:** Jalur A (`no_std` dengan `esp-hal 1.2.3`)
 - **Anggota & Pembagian Kerja:**
-  - **Khusnul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX & gnuplot.
-  - **Galen Zahid Wajendra** (NRP `2042241044`) — Perancangan kontrak MQTT/OTA v1.0 & penerbit tiruan (M2), firmware Embedded Rust Jalur A (`esp-hal`, inferensi papan, Wi-Fi/MQTT, partisi SPI Flash A/B OTA, mode `replay`) (M4–M6), serta pengujian perangkat & integrasi 5C.
+  - **Khusnul Khuluq Ahmada** (NRP `2042241001`) — Penyiapan & inspeksi data UCI (M1), pembekuan manifes & pelatihan/validasi model Python anti-kebocoran (M3), kuantisasi & ekspor bobot ke Rust (M4), serta dokumentasi laporan LaTeX, gnuplot, dan audit akhir.
+  - **Galen Zahid Wajendra** (NRP `2042241044`) — Perancangan kontrak MQTT/OTA v1.0 & penerbit tiruan (M2), firmware Embedded Rust Jalur A (`esp-hal`, inferensi papan, Wi-Fi/TLS 1.3/MQTT, partisi SPI Flash A/B OTA, persistensi `storage`, *watchdog* & *rollback*, mode `replay`) (M4–M6), serta pengujian perangkat & integrasi 5C.
 
-## 2. Perintah Build dan Kompilasi
-### Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy`)
-1. Untuk mengaktifkan koneksi Wi-Fi + MQTT nyata ke broker Kelas 5C (mendukung **EMQX port `8883` dengan TLS 1.3 + SNI + auth** maupun port `1883` TCP non-TLS), salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) lalu isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_BROKER_HOST` (domain EMQX `*.emqxsl.com` atau IPv4), `MQTT_BROKER_PORT` (`8883` otomatis mengaktifkan TLS 1.3), `MQTT_USERNAME`, `MQTT_PASSWORD`, `MQTT_TENANT`, dan `MQTT_DEVICE_ID`.
-2. Build dan *flash*:
+## 2. Perintah Reproduksi, Build, dan Kompilasi
+
+### A. Lingkungan Python, Data, Pelatihan & Pengujian Unit (M1–M4)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 1. Unduh & verifikasi SHA-256 dataset D2 (fail-closed)
+.\.venv\Scripts\python.exe tools/unduh_data.py --verifikasi-saja
+.\.venv\Scripts\python.exe tools/uji_checksum.py
+
+# 2. Inspeksi mandiri & Kartu Data D2
+.\.venv\Scripts\python.exe tools/buat_kartu_data.py
+
+# 3. Uji anti-kebocoran praproses (T-VAL-03) & pelatihan/evaluasi (M3)
+.\.venv\Scripts\python.exe tools/uji_praproses.py
+.\.venv\Scripts\python.exe src/latih.py
+
+# 4. Kuantisasi G3 (seleksi pada B1-B7, evaluasi B8-B10) & 100 vektor acuan (M4)
+.\.venv\Scripts\python.exe tools/ekspor_bobot.py
+.\.venv\Scripts\python.exe tools/buat_vektor_acuan.py
+```
+
+### B. Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy` + `embedded-tls`)
+1. Salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) dan isi kredensial lokal Wi-Fi & broker EMQX Cloud (`MQTT_BROKER_PORT=8883` mengaktifkan TLS 1.3 + SNI + verifikasi CA publik `DigiCert Global Root G2` bawaan via fitur `tls-verify`).
+2. **Build produksi (NON-destruktif — tidak menulis partisi pasif saat boot normal):**
 ```powershell
 cd firmware
 cargo +esp build --release
 espflash flash --partition-table partisi.csv --monitor target/xtensa-esp32s3-none-elf/release/iot5-edge
 ```
+3. **Mode uji eksplisit (opsional, terpisah dari build produksi):**
+   - Benchmark M4 (100 vektor acuan + 1.000 pengulangan latensi): `cargo +esp build --release --features uji-m4`
+   - Uji lokal M5/M6 + uji tulis partisi pasif (hanya di lab, **bukan** produksi): `cargo +esp build --release --features uji-m5m6`
+   - Citra uji *rollback* terkendali T-OTA-04 (sengaja menggagalkan *self-test* inferensi): `cargo +esp build --release --features uji-rollback-gagal`
 
-### Laporan LaTeX (MiKTeX 25.12 — Terverifikasi 0 Error, 0 Undefined Citation/Ref)
+### C. Laporan LaTeX (MiKTeX 25.12 — Terverifikasi 0 Error, 0 Undefined Citation/Ref)
 ```powershell
+.\.venv\Scripts\python.exe tools/bangkit_nilai_5a.py
 cd dok
 pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 bibtex laporan
@@ -31,38 +58,41 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 ```
 
-### Audit & Pengemasan Arsip Penyerahan (Lampiran F.1–F.3)
+### D. Audit & Pengemasan Arsip Penyerahan (Lampiran F.1–F.3)
 ```powershell
 .\.venv\Scripts\python.exe tools/kemas_arsip.py --milestone 8
 ```
 
 ## 3. Daftar Versi Alat dan Perangkat Keras
-- **Papan:** ESP32-S3 (revisi v0.2, kristal 40 MHz, Flash 16 MB — hasil `espflash board-info`)
-- **Datasheet papan:** *ESP32-S3 Series Datasheet*, Version 2.2 (Espressif Systems, diakses 2026-12-11, `https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf`) — CPU Xtensa LX7 240 MHz, SRAM internal 512 KB.
+- **Papan:** ESP32-S3 (revisi v0.2, kristal 40 MHz, Flash 16 MB — `hasil/bukti_flash_m1.txt`)
+- **Datasheet:** *ESP32-S3 Series Datasheet*, Version 2.2 (Espressif Systems, `https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf`) — CPU Xtensa LX7 240 MHz, SRAM internal 512 KB.
 - **Rust (`+esp`):** `rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)`
-- **Crate Firmware Utama:** `esp-hal 1.2.3`, `esp-radio 1.0.0-beta.1`, `esp-rtos 0.4.0`, `esp-alloc 0.11.0`, `embassy-executor 0.10.0`, `embassy-net 0.9.1` (DHCP+DNS+TCP), `embedded-tls 0.19.0` (TLS 1.3 + SNI), `esp-storage 0.10.0`, `esp-bootloader-esp-idf 0.6.0`, `sha2 0.10.9`, `libm 0.2.16` (lengkap di `firmware/Cargo.lock`).
-- **espflash:** `4.5.0`
-- **Python:** `3.12.10`
-- **gnuplot:** `6.0 patchlevel 4`
-- **Distribusi TeX:** MiKTeX 25.12 (`MiKTeX-pdfTeX 4.23`, `BibTeX 0.99e`)
+- **Crate Firmware Utama:** `esp-hal 1.2.3`, `esp-radio 1.0.0-beta.1`, `esp-rtos 0.4.0`, `esp-alloc 0.11.0`, `embassy-executor 0.10.0`, `embassy-net 0.9.1`, `embedded-tls 0.19.0` (`rustpki`, `rsa`, `alloc`), `esp-storage 0.10.0`, `esp-bootloader-esp-idf 0.6.0`, `sha2 0.10.9`, `libm 0.2.16` (lengkap di `firmware/Cargo.lock`).
+- **espflash:** `4.5.0` | **Python:** `3.12.10` (`requirements.txt`) | **gnuplot:** `6.0 patchlevel 4` | **MiKTeX:** `25.12`.
 
 ## 4. Peta Berkas Keluaran ke Angka di Laporan
-| Tabel / Gambar / Angka di Laporan | Berkas Sumber Data | Skrip Pembangkit |
+| Tabel / Gambar / Matriks | Berkas Sumber Data | Skrip Pembangkit |
 |---|---|---|
 | Seluruh angka makro (`dok/nilai.tex`) | `hasil/metrik_P2.json`, `hasil/kuantisasi_simulasi.json`, `hasil/ringkasan_m4.json`, `hasil/ringkasan_m5_m6.json` | `tools/bangkit_nilai_5a.py` |
-| Tabel 1 (`tabel_per_lipatan.tex`) & Gambar 1 (`skor_per_lipatan.pdf`) | `hasil/skor_per_lipatan.csv`, `dok/dat/skor_per_lipatan.dat` | `src/latih.py`, `dok/gnuplot/skor_per_lipatan.gp` |
+| Tabel 1 & Gambar 1 (`skor_per_lipatan.pdf`) | `hasil/skor_per_lipatan.csv`, `dok/dat/skor_per_lipatan.dat` | `src/latih.py`, `dok/gnuplot/skor_per_lipatan.gp` |
 | Gambar 2 (`skor_jarak_batch.pdf`) | `hasil/skor_jarak_batch.csv`, `dok/dat/skor_jarak_batch.dat` | `src/latih.py`, `dok/gnuplot/skor_jarak_batch.gp` |
-| Tabel 2 (`tabel_per_kelas.tex`) & Tabel 3 (`tabel_matriks_kerancuan.tex`) | `hasil/metrik_P2.json`, `hasil/matriks_kerancuan.csv` | `src/latih.py`, `tools/bangkit_nilai_5a.py` |
+| Tabel 2 & Tabel 3 (`tabel_per_kelas.tex`, `tabel_matriks_kerancuan.tex`) | `hasil/metrik_P2.json`, `hasil/matriks_kerancuan.csv` | `src/latih.py`, `tools/bangkit_nilai_5a.py` |
 | Tabel 4 (Dampak Kuantisasi) | `hasil/kuantisasi_simulasi.json`, `hasil/uji_acuan_papan.csv`, `hasil/ringkasan_m4.json` | `tools/ekspor_bobot.py`, `tools/tangkap_uji_m4.py` |
 | Gambar 3 (`waktu_inferensi_cdf.pdf`) | `hasil/waktu_inferensi.csv`, `dok/dat/waktu_inferensi_cdf.dat` | `tools/tangkap_uji_m4.py`, `dok/gnuplot/waktu_inferensi_cdf.gp` |
 | Gambar 4 (`ota_timeline.pdf`) | `hasil/ota_status_T-OTA-01..07.log`, `dok/dat/ota_timeline.dat` | `tools/tangkap_uji_m5_m6.py`, `dok/gnuplot/ota_timeline.gp` |
+| Matriks Uji & Audit Final | `hasil/matriks_pengujian_5A.csv`, `hasil/matriks_integrasi_I1_I6.csv`, `hasil/ringkasan_penerimaan_A1_A8.md`, `FINAL_AUDIT_5A.md` | Rekonsiliasi audit M8 |
 
-## 5. Status Integrasi Kelas 5C & Butir Keterbatasan
-- **Integrasi Ujung ke Ujung (LULUS — `2026-12-17`):** terintegrasi penuh dengan **Kelas 5C Kelompok 9** (Melodya Sembiring `2042241034`, Rizky Wahyu Putra `2042241049`, Rahma Aprillia Putri `2042241063`) melalui broker **EMQX Cloud Serverless** (`o0f86d1e.ala.asia-southeast1.emqxsl.com:8883`, TLS 1.3 + SNI) dan platform **Backend Rust + Azure Cosmos DB** (`https://enose-5c-backend.greenflower-243f4336.indonesiacentral.azurecontainerapps.io/`). Seluruh bukti uji **I1–I6** (termasuk `10.400` pesan diterima, `5/5` Surat Mati `T-ING-01..05`, deduplikasi `409`, LWT, OTA `0.1.0 -> 0.2.0` Slot `A -> B`, `T-OTA-02` `hash_tidak_cocok`, dan `T-OTA-06` `versi_turun`) tercatat pada `kontrak/berita_acara_integrasi_08.md`.
-- **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
+## 5. Status Integrasi Kelas 5C & Keterbatasan Jujur
+- **Integrasi bersama Kelas 5C Kelompok 9** (`kontrak/berita_acara_integrasi_08.md`, `hasil/matriks_integrasi_I1_I6.csv`):
+  - **PASS:** `I1` (kontrak & 5/5 Surat Mati `T-ING-01..05` + dedup `T-MQTT-04`), `I3` (OTA nyata historis `e8d85cc`: `0.1.0` Slot `A` → `0.2.0` Slot `B`), serta uji OTA tambahan `T-OTA-02` (`hash_tidak_cocok`) & `T-OTA-06` (`versi_turun`).
+  - **PARTIAL:** `I2` (`10.400` diterima / `10.392` sah tercatat di Azure, belum ada log terpasangan counter 5A sesi kontinu `>= 30 mnt`), `I4` (rollback mesin keadaan lulus & kode *watchdog*/`uji-rollback-gagal` terkompilasi, belum diuji fisik via broker nyata), `I6` (LWT & `boot_id` unik terverifikasi, belum ada log berstempel waktu 3-gangguan).
+  - **BLOCKED (Dependency 5C):** `I5` (PDF otomatis dari Cosmos DB 5C belum diterima).
+- **Mode `live` (`A8` / `T-LIV-01`):** **N/A — TIDAK DIJALANKAN** (ruang lingkup `replay-only`, tanpa sensor gas & ADC eksternal).
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Uji *rollback* otomatis berbasis *watchdog* perangkat keras pada citra rusak melalui broker nyata (*rollback* telah diverifikasi pada mesin keadaan papan `hasil/ota_status_T-OTA-04.log` & `T-OTA-05.log`, sedangkan OTA ujung ke ujung `0.1.0 -> 0.2.0`, penolakan hash salah `T-OTA-02`, dan anti-downgrade `T-OTA-06` telah lulus nyata di ESP32-S3 + EMQX Cloud + Azure).
+- Uji ulang fisik pada ESP32-S3 untuk build produksi pasca-audit (`870.352 B`, `tls-verify` CA DigiCert G2 + `NoClock`, ACK ketat, RSSI & `reset_reason` aktual, persistensi kampanye di `storage`).
+- Uji fisik *rollback* ujung ke ujung melalui broker nyata (`T-OTA-04/05`, `I4`), rekaman sesi kontinu terpasangan `>= 30 menit` (`I2`), dan uji pemulihan 3 gangguan berstempel waktu (`I6`).
+- Pencocokan laporan PDF otomatis periode I2–I4 dari Kelas 5C Kelompok 9 (`I5`).
 
 ## 7. Pernyataan Kredensial
-Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal yang diabaikan oleh `.gitignore`.
+Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal `.env` (dan biner lokal `ota_bin/*.bin`) yang diabaikan oleh `.gitignore` dan disaring oleh `tools/kemas_arsip.py`.
