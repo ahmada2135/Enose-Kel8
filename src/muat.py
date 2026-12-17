@@ -56,6 +56,11 @@ class DatasetD2:
 
 
 def verifikasi_sha256_arsip(zip_path: Path, checksum_path: Path) -> str:
+    if not zip_path.exists():
+        raise FileNotFoundError(f"Arsip dataset tidak ditemukan: {zip_path}")
+    if not checksum_path.exists():
+        raise FileNotFoundError(f"Berkas checksum wajib tidak ditemukan (fail-closed): {checksum_path}")
+
     h = hashlib.sha256()
     with zip_path.open("rb") as f:
         while True:
@@ -65,19 +70,32 @@ def verifikasi_sha256_arsip(zip_path: Path, checksum_path: Path) -> str:
             h.update(chunk)
     actual = h.hexdigest()
 
-    if checksum_path.exists():
-        rel_target = zip_path.relative_to(ROOT).as_posix()
-        for baris in checksum_path.read_text(encoding="utf-8").splitlines():
-            baris = baris.strip()
-            if not baris or baris.startswith("#"):
-                continue
-            expected, rel = baris.split("  ", 1)
-            if rel == rel_target:
-                if actual != expected:
-                    raise ValueError(
-                        f"SHA-256 tidak cocok untuk {rel_target}: harap={expected}, aktual={actual}"
-                    )
-                return actual
+    try:
+        rel_target = zip_path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        rel_target = zip_path.name
+
+    ditemukan = False
+    for baris in checksum_path.read_text(encoding="utf-8").splitlines():
+        baris = baris.strip()
+        if not baris or baris.startswith("#"):
+            continue
+        parts = baris.split("  ", 1)
+        if len(parts) != 2:
+            continue
+        expected, rel = parts[0].strip().lower(), parts[1].strip()
+        if rel == rel_target or Path(rel).name == zip_path.name:
+            ditemukan = True
+            if actual != expected:
+                raise ValueError(
+                    f"SHA-256 tidak cocok untuk {rel_target}: harap={expected}, aktual={actual}"
+                )
+            return actual
+
+    if not ditemukan:
+        raise ValueError(
+            f"Entri SHA-256 untuk '{rel_target}' tidak ditemukan pada {checksum_path} (fail-closed)."
+        )
     return actual
 
 

@@ -2,13 +2,29 @@
   "schema_version": "1.0",
   "model_id": "P2-logreg-128x6-v1",
   "sha256_model_json": "164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b",
-  "sha256_model_rs": "b7acada852b46111d687f9aab3f3795cb8b0ec42e1d091047fa23ef748f27a79",
+  "sha256_bobot_biner_i16": "0c4ac6c6dd80a0150650e4dbc42e7f95b3cbaec25b2b0b7f14da30d74e28443a",
+  "sha256_model_rs": "287689db4dab3b2f591c1647a8865439efb15e474049e232f6c13e22ea360b0e",
   "skema_terpilih": "i16 fixed-point simetris per-kelas",
+  "metode_pemilihan_skema": "Diputuskan pada himpunan pengembangan B1-B7 (n=9546), lalu dievaluasi pada holdout B8-B10 (n=4364).",
+  "catatan_kejujuran_holdout": "Commit sebelumnya (e8d85cc) sempat membandingkan int8 vs i16 langsung pada B8-B10. Skrip telah diperbaiki agar keputusan G3 berbasis B1-B7 (hasil keputusan identik: int8 gagal G3, i16 lulus G3), dan keterlanjuran inspeksi holdout sebelumnya dicatat transparan.",
   "ukuran_bobot_byte": 2608,
   "penyangga_kerja_byte": 536,
   "anggaran_bobot_byte": 32768,
   "anggaran_penyangga_byte": 8192,
   "ambang_selisih_skor_maks": 0.05,
+  "seleksi_gerbang_G3_B1_B7": {
+    "jumlah_sampel": 9546,
+    "int8": {
+      "status": "DITOLAK_G3",
+      "selisih_skor_maks": 0.06708837,
+      "beda_label": 0
+    },
+    "i16_fixed_point": {
+      "status": "LULUS_G3",
+      "selisih_skor_maks": 0.00016147,
+      "beda_label": 0
+    }
+  },
   "percobaan_gerbang_G3": {
     "int8": {
       "status": "DITOLAK_G3",

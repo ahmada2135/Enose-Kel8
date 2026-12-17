@@ -9,8 +9,8 @@ Menyertakan secara eksplisit:
 - Sampel representatif seimbang dari seluruh 6 kelas dan 3 batch uji (B8, B9, B10).
 
 Keluaran:
-- `hasil/vektor_acuan.csv` (acuan Python f32 dan simulasi int8)
-- `firmware/src/vektor_acuan.rs` (ditanam ke firmware untuk uji kesetaraan di papan)
+- `hasil/vektor_acuan.csv` (acuan Python f32 dan simulasi i16)
+- `firmware/src/vektor_acuan.rs` (ditanam ke firmware beserta ID sumber `D2:batchXX:barisYYYYY`)
 """
 
 from __future__ import annotations
@@ -18,8 +18,10 @@ from __future__ import annotations
 import csv
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 import numpy as np
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -27,11 +29,13 @@ sys.path.insert(0, str(ROOT))
 from src.muat import NAMA_KELAS_D2, muat_d2
 from tools.ekspor_bobot import inferensi_f32, inferensi_terkuantisasi_sim, kuantisasi_per_kelas
 
+KONFIG = yaml.safe_load((ROOT / "src" / "konfigurasi.yaml").read_text(encoding="utf-8"))
 MODEL_JSON = ROOT / "hasil" / "model_P2.json"
 OUT_CSV = ROOT / "hasil" / "vektor_acuan.csv"
 OUT_RS = ROOT / "firmware" / "src" / "vektor_acuan.rs"
 JUMLAH_VEKTOR = 100
-SEED = 20262027
+SEED = int(KONFIG["seed"])
+BATCH_UJI = [int(b) for b in KONFIG["pembagian"]["batch_uji"]]
 
 
 def main() -> int:
@@ -43,7 +47,7 @@ def main() -> int:
     Wq, skala_w = kuantisasi_per_kelas(W, bits=16)
 
     ds = muat_d2()
-    idx_uji = np.where(np.isin(ds.batches, [8, 9, 10]))[0]
+    idx_uji = np.where(np.isin(ds.batches, BATCH_UJI))[0]
     X_uji = ds.X[idx_uji]
     y_uji = ds.y[idx_uji]
 
@@ -105,19 +109,19 @@ def main() -> int:
                 "label_asli_idx",
                 "label_asli",
                 "py_f32_pred_idx",
-                "py_int8_pred_idx",
+                "py_i16_pred_idx",
                 "py_f32_p0",
                 "py_f32_p1",
                 "py_f32_p2",
                 "py_f32_p3",
                 "py_f32_p4",
                 "py_f32_p5",
-                "py_int8_p0",
-                "py_int8_p1",
-                "py_int8_p2",
-                "py_int8_p3",
-                "py_int8_p4",
-                "py_int8_p5",
+                "py_i16_p0",
+                "py_i16_p1",
+                "py_i16_p2",
+                "py_i16_p3",
+                "py_i16_p4",
+                "py_i16_p5",
             ]
         )
         for no, (g, kat) in enumerate(dipilih):
@@ -151,16 +155,24 @@ def main() -> int:
 
     label_asli_str = ", ".join(str(int(v)) for v in y_sel)
     label_py_str = ", ".join(str(int(np.argmax(prob_f32[no]))) for no in range(JUMLAH_VEKTOR))
+    sumber_lines = [f'    "{ds.row_ids[g]}",' for g, _ in dipilih]
+    dist_batch = dict(sorted(Counter(f"B{int(ds.batches[g])}" for g, _ in dipilih).items()))
 
     rs_src = f"""//! DIBANGKITKAN OTOMATIS OLEH `tools/buat_vektor_acuan.py` -- JANGAN DIEDIT MANUAL.
 //! Sumber: 100 vektor dari himpunan uji beku D2 (B8-B10), termasuk kasus batas ekstrem
 //! dan 15 sampel dari kelas paling jarang ({NAMA_KELAS_D2[kelas_terjarang]}).
+//! Distribusi batch aktual (proporsional ukuran B8=294, B9=470, B10=3600): {dist_batch}
 
 #![allow(dead_code)]
 
 use crate::model::{{JUMLAH_FITUR, JUMLAH_KELAS}};
 
 pub const JUMLAH_VEKTOR_UJI: usize = {JUMLAH_VEKTOR};
+
+/// Pengenal sumber cuplikan asli sesuai Kontrak MQTT v1.0 (`D2:batchXX:barisYYYYY`).
+pub const SUMBER_CUPLIKAN: [&str; JUMLAH_VEKTOR_UJI] = [
+{chr(10).join(sumber_lines)}
+];
 
 pub const LABEL_ASLI: [u8; JUMLAH_VEKTOR_UJI] = [{label_asli_str}];
 pub const LABEL_ACUAN_PY_F32: [u8; JUMLAH_VEKTOR_UJI] = [{label_py_str}];
@@ -175,6 +187,7 @@ pub const VEKTOR_UJI: [[f32; JUMLAH_FITUR]; JUMLAH_VEKTOR_UJI] = [
 """
     OUT_RS.write_text(rs_src, encoding="utf-8", newline="\n")
     print(f"Dibangkitkan {JUMLAH_VEKTOR} vektor uji acuan -> {OUT_CSV.relative_to(ROOT)} & {OUT_RS.relative_to(ROOT)}")
+    print(f"  Distribusi batch uji: {dist_batch}")
     print(f"  Kelas terjarang di B8-B10: {NAMA_KELAS_D2[kelas_terjarang]} ({counts[kelas_terjarang]} total, 15 dipilih)")
     return 0
 

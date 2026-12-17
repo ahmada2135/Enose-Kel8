@@ -1,16 +1,20 @@
 //! DIBANGKITKAN OTOMATIS OLEH `tools/ekspor_bobot.py` -- JANGAN DIEDIT MANUAL.
 //! sumber_model       : hasil/model_P2.json
-//! sha256_model       : 164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b
+//! sha256_model_json  : 164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b
+//! sha256_bobot_biner : 0c4ac6c6dd80a0150650e4dbc42e7f95b3cbaec25b2b0b7f14da30d74e28443a
 //! manifes_uji_sha256 : c52e2115b931790e6cb967b0b45d7ccc9781c047b2f79906ba71bb5b8de40bd8
 //! seed               : 20262027
-//! skema_kuantisasi   : i16 fixed-point simetris, satu skala f32 per kelas (lulus G3; int8 gagal G3)
+//! skema_kuantisasi   : i16 fixed-point simetris, satu skala f32 per kelas (dipilih di B1..B7; int8 gagal G3)
 //! ukuran_bobot_byte  : 2608 (anggaran maks: 32768)
 //! penyangga_byte     : 536 (anggaran maks: 8192)
 
 #![allow(dead_code)]
 
 pub const MODEL_ID: &str = "P2-logreg-128x6-v1";
+/// Hash SHA-256 berkas model sumber (`hasil/model_P2.json`) sesuai kontrak payload v1.0.
 pub const MODEL_SHA256: &str = "164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b";
+/// Hash SHA-256 deterministik atas larik bobot+skaler terkuantisasi i16 yang ditanam di firmware.
+pub const MODEL_WEIGHTS_SHA256: &str = "0c4ac6c6dd80a0150650e4dbc42e7f95b3cbaec25b2b0b7f14da30d74e28443a";
 pub const JUMLAH_FITUR: usize = 128;
 pub const JUMLAH_KELAS: usize = 6;
 pub const NAMA_KELAS: [&str; JUMLAH_KELAS] = ["etanol", "etilena", "amonia", "asetaldehida", "aseton", "toluena"];

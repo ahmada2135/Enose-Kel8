@@ -1,4 +1,4 @@
-no,sumber_cuplikan,kategori,label_asli_idx,label_asli,py_f32_pred_idx,py_int8_pred_idx,py_f32_p0,py_f32_p1,py_f32_p2,py_f32_p3,py_f32_p4,py_f32_p5,py_int8_p0,py_int8_p1,py_int8_p2,py_int8_p3,py_int8_p4,py_int8_p5
+no,sumber_cuplikan,kategori,label_asli_idx,label_asli,py_f32_pred_idx,py_i16_pred_idx,py_f32_p0,py_f32_p1,py_f32_p2,py_f32_p3,py_f32_p4,py_f32_p5,py_i16_p0,py_i16_p1,py_i16_p2,py_i16_p3,py_i16_p4,py_i16_p5
 0,D2:batch10:baris00141,ekstrem_min,5,toluena,5,5,0.0552203,0.0322214,0.0000038,0.1333770,0.0000927,0.7790847,0.0551859,0.0322099,0.0000038,0.1333743,0.0000927,0.7791334
 1,D2:batch10:baris03329,ekstrem_min,3,asetaldehida,3,3,0.2964144,0.1280454,0.0000212,0.3715557,0.0004553,0.2035080,0.2962864,0.1280295,0.0000212,0.3716262,0.0004555,0.2035814
 2,D2:batch10:baris03277,ekstrem_min,3,asetaldehida,0,0,0.5891351,0.0433916,0.0000114,0.1484175,0.0004114,0.2186330,0.5889748,0.0433922,0.0000114,0.1484687,0.0004117,0.2187412

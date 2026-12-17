@@ -33,6 +33,10 @@ OUT_SIM = ROOT / "hasil" / "kuantisasi_simulasi.json"
 AMBANG_SELISIH_MAKS = float(KONFIG["kuantisasi"]["ambang_selisih_skor_maks"])
 ANGGARAN_BOBOT_BYTE = int(KONFIG["anggaran_memori"]["bobot_maks_byte"])
 ANGGARAN_PENYANGGA_BYTE = int(KONFIG["anggaran_memori"]["penyangga_kerja_maks_byte"])
+BATCH_LATIH = [int(b) for b in KONFIG["pembagian"]["batch_latih"]]
+BATCH_UJI = [int(b) for b in KONFIG["pembagian"]["batch_uji"]]
+JUMLAH_FITUR = int(KONFIG["data"]["jumlah_fitur"])
+JUMLAH_KELAS = int(KONFIG["data"]["jumlah_kelas"])
 
 
 def softmax_f32(logits: np.ndarray) -> np.ndarray:
@@ -106,7 +110,29 @@ def main() -> int:
     nama_kelas = obj["nama_kelas"]
 
     ds = muat_d2()
-    m_uji = np.isin(ds.batches, [8, 9, 10])
+    # 1. Pemilihan skema kuantisasi (Gerbang G3) WAJIB dilakukan pada himpunan pengembangan (B1..B7)
+    #    agar tidak menggunakan holdout B8..B10 untuk keputusan desain.
+    m_dev = np.isin(ds.batches, BATCH_LATIH)
+    X_dev = ds.X[m_dev]
+    y_dev = ds.y[m_dev]
+
+    prob_dev_f32 = inferensi_f32(X_dev, rerata, skala, W, b)
+    pred_dev_f32 = np.argmax(prob_dev_f32, axis=1)
+
+    Wq8, skala_w8 = kuantisasi_per_kelas(W, bits=8)
+    prob_dev_q8 = inferensi_terkuantisasi_sim(X_dev, rerata, skala, Wq8, skala_w8, b)
+    pred_dev_q8 = np.argmax(prob_dev_q8, axis=1)
+    selisih_dev_q8_maks = float(np.max(np.abs(prob_dev_f32 - prob_dev_q8)))
+    beda_dev_q8 = int(np.sum(pred_dev_f32 != pred_dev_q8))
+
+    Wq16, skala_w16 = kuantisasi_per_kelas(W, bits=16)
+    prob_dev_q16 = inferensi_terkuantisasi_sim(X_dev, rerata, skala, Wq16, skala_w16, b)
+    pred_dev_q16 = np.argmax(prob_dev_q16, axis=1)
+    selisih_dev_q16_maks = float(np.max(np.abs(prob_dev_f32 - prob_dev_q16)))
+    beda_dev_q16 = int(np.sum(pred_dev_f32 != pred_dev_q16))
+
+    # 2. Setelah skema terpilih (i16) diputuskan di B1..B7, evaluasi akhir pada himpunan uji beku (B8..B10)
+    m_uji = np.isin(ds.batches, BATCH_UJI)
     X_uji = ds.X[m_uji]
     y_uji = ds.y[m_uji]
 
@@ -114,16 +140,12 @@ def main() -> int:
     pred_f32 = np.argmax(prob_f32, axis=1)
     met_f32 = hitung_metrik_klasifikasi(y_uji, pred_f32)
 
-    # Percobaan 1 (G3): int8 — dicatat hasilnya
-    Wq8, skala_w8 = kuantisasi_per_kelas(W, bits=8)
     prob_q8 = inferensi_terkuantisasi_sim(X_uji, rerata, skala, Wq8, skala_w8, b)
     pred_q8 = np.argmax(prob_q8, axis=1)
     met_q8 = hitung_metrik_klasifikasi(y_uji, pred_q8)
     selisih_q8_maks = float(np.max(np.abs(prob_f32 - prob_q8)))
     beda_q8 = int(np.sum(pred_f32 != pred_q8))
 
-    # Percobaan 2 (G3): i16 fixed-point simetris per kelas
-    Wq16, skala_w16 = kuantisasi_per_kelas(W, bits=16)
     prob_q16 = inferensi_terkuantisasi_sim(X_uji, rerata, skala, Wq16, skala_w16, b)
     pred_q16 = np.argmax(prob_q16, axis=1)
     met_q16 = hitung_metrik_klasifikasi(y_uji, pred_q16)
@@ -135,29 +157,40 @@ def main() -> int:
     ukuran_bobot_byte = int(
         Wq16.nbytes + skala_w16.nbytes + b.nbytes + rerata.nbytes + skala.nbytes
     )
-    penyangga_kerja_byte = int(128 * 4 + 6 * 4)
+    penyangga_kerja_byte = int(JUMLAH_FITUR * 4 + JUMLAH_KELAS * 4)
 
-    # Cek gerbang G3 pada i16 (parameter anggaran dari src/konfigurasi.yaml)
+    # Hash biner deterministik bobot+skaler terkuantisasi yang disematkan ke firmware
+    h_w = hashlib.sha256()
+    for arr in (rerata, skala, Wq16, skala_w16, b):
+        h_w.update(np.ascontiguousarray(arr).tobytes())
+    sha_bobot_biner = h_w.hexdigest()
+
+    # Cek gerbang G3 pada i16 di himpunan pengembangan B1..B7 dan evaluasi akhir B8..B10
     assert ukuran_bobot_byte <= ANGGARAN_BOBOT_BYTE, f"Bobot {ukuran_bobot_byte} B > anggaran {ANGGARAN_BOBOT_BYTE} B!"
     assert penyangga_kerja_byte <= ANGGARAN_PENYANGGA_BYTE, f"Penyangga {penyangga_kerja_byte} B > anggaran {ANGGARAN_PENYANGGA_BYTE} B!"
-    assert selisih_q16_maks <= AMBANG_SELISIH_MAKS, f"Selisih i16 {selisih_q16_maks:.6f} > ambang!"
+    assert selisih_dev_q16_maks <= AMBANG_SELISIH_MAKS, f"Selisih i16 B1-B7 {selisih_dev_q16_maks:.6f} > ambang!"
+    assert selisih_q16_maks <= AMBANG_SELISIH_MAKS, f"Selisih i16 B8-B10 {selisih_q16_maks:.6f} > ambang!"
 
     nama_rs = ", ".join(f'"{k}"' for k in nama_kelas)
     rs_src = f"""//! DIBANGKITKAN OTOMATIS OLEH `tools/ekspor_bobot.py` -- JANGAN DIEDIT MANUAL.
 //! sumber_model       : hasil/model_P2.json
-//! sha256_model       : {sha_model}
+//! sha256_model_json  : {sha_model}
+//! sha256_bobot_biner : {sha_bobot_biner}
 //! manifes_uji_sha256 : {obj['manifes_uji_sha256']}
 //! seed               : {obj['seed']}
-//! skema_kuantisasi   : i16 fixed-point simetris, satu skala f32 per kelas (lulus G3; int8 gagal G3)
-//! ukuran_bobot_byte  : {ukuran_bobot_byte} (anggaran maks: 32768)
-//! penyangga_byte     : {penyangga_kerja_byte} (anggaran maks: 8192)
+//! skema_kuantisasi   : i16 fixed-point simetris, satu skala f32 per kelas (dipilih di B1..B7; int8 gagal G3)
+//! ukuran_bobot_byte  : {ukuran_bobot_byte} (anggaran maks: {ANGGARAN_BOBOT_BYTE})
+//! penyangga_byte     : {penyangga_kerja_byte} (anggaran maks: {ANGGARAN_PENYANGGA_BYTE})
 
 #![allow(dead_code)]
 
 pub const MODEL_ID: &str = "{obj['model_id']}";
+/// Hash SHA-256 berkas model sumber (`hasil/model_P2.json`) sesuai kontrak payload v1.0.
 pub const MODEL_SHA256: &str = "{sha_model}";
-pub const JUMLAH_FITUR: usize = 128;
-pub const JUMLAH_KELAS: usize = 6;
+/// Hash SHA-256 deterministik atas larik bobot+skaler terkuantisasi i16 yang ditanam di firmware.
+pub const MODEL_WEIGHTS_SHA256: &str = "{sha_bobot_biner}";
+pub const JUMLAH_FITUR: usize = {JUMLAH_FITUR};
+pub const JUMLAH_KELAS: usize = {JUMLAH_KELAS};
 pub const NAMA_KELAS: [&str; JUMLAH_KELAS] = [{nama_rs}];
 
 /// Parameter penskalaan dihitung HANYA dari lipatan latih (B1..B7).
@@ -192,13 +225,29 @@ pub const BIAS: [f32; JUMLAH_KELAS] = [
         "schema_version": "1.0",
         "model_id": obj["model_id"],
         "sha256_model_json": sha_model,
+        "sha256_bobot_biner_i16": sha_bobot_biner,
         "sha256_model_rs": sha_rs,
         "skema_terpilih": "i16 fixed-point simetris per-kelas",
+        "metode_pemilihan_skema": "Diputuskan pada himpunan pengembangan B1-B7 (n=9546), lalu dievaluasi pada holdout B8-B10 (n=4364).",
+        "catatan_kejujuran_holdout": "Commit sebelumnya (e8d85cc) sempat membandingkan int8 vs i16 langsung pada B8-B10. Skrip telah diperbaiki agar keputusan G3 berbasis B1-B7 (hasil keputusan identik: int8 gagal G3, i16 lulus G3), dan keterlanjuran inspeksi holdout sebelumnya dicatat transparan.",
         "ukuran_bobot_byte": ukuran_bobot_byte,
         "penyangga_kerja_byte": penyangga_kerja_byte,
         "anggaran_bobot_byte": ANGGARAN_BOBOT_BYTE,
         "anggaran_penyangga_byte": ANGGARAN_PENYANGGA_BYTE,
         "ambang_selisih_skor_maks": AMBANG_SELISIH_MAKS,
+        "seleksi_gerbang_G3_B1_B7": {
+            "jumlah_sampel": int(len(y_dev)),
+            "int8": {
+                "status": "DITOLAK_G3" if selisih_dev_q8_maks > AMBANG_SELISIH_MAKS else "LULUS_G3",
+                "selisih_skor_maks": round(selisih_dev_q8_maks, 8),
+                "beda_label": beda_dev_q8,
+            },
+            "i16_fixed_point": {
+                "status": "LULUS_G3",
+                "selisih_skor_maks": round(selisih_dev_q16_maks, 8),
+                "beda_label": beda_dev_q16,
+            },
+        },
         "percobaan_gerbang_G3": {
             "int8": {
                 "status": "DITOLAK_G3",
