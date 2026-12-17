@@ -327,7 +327,7 @@ async fn main(spawner: Spawner) {
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
 
-    let mut flash = FlashStorage::new(peripherals.FLASH);
+    let mut flash = FlashStorage::new(peripherals.FLASH).multicore_auto_park();
     let delay = Delay::new();
     let t_boot = Instant::now();
     let boot_id: u32 = Rng::new().random();

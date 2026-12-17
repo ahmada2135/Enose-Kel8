@@ -57,12 +57,12 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 | Gambar 3 (`waktu_inferensi_cdf.pdf`) | `hasil/waktu_inferensi.csv`, `dok/dat/waktu_inferensi_cdf.dat` | `tools/tangkap_uji_m4.py`, `dok/gnuplot/waktu_inferensi_cdf.gp` |
 | Gambar 4 (`ota_timeline.pdf`) | `hasil/ota_status_T-OTA-01..07.log`, `dok/dat/ota_timeline.dat` | `tools/tangkap_uji_m5_m6.py`, `dok/gnuplot/ota_timeline.gp` |
 
-## 5. Daftar Butir yang Belum Selesai (Status Terbuka)
-- Konfirmasi pasangan kelompok Kelas 5C, alamat broker MQTT, `{tenant}`, dan `{device_id}` untuk pengesahan final Kontrak v1.0 (M2) dan uji integrasi ujung ke ujung I1–I6 + Berita Acara Integrasi.
+## 5. Status Integrasi Kelas 5C & Butir Keterbatasan
+- **Integrasi Ujung ke Ujung (LULUS — `2026-12-17`):** terintegrasi penuh dengan **Kelas 5C Kelompok 9** (Melodya Sembiring `2042241034`, Rizky Wahyu Putra `2042241049`, Rahma Aprillia Putri `2042241063`) melalui broker **EMQX Cloud Serverless** (`o0f86d1e.ala.asia-southeast1.emqxsl.com:8883`, TLS 1.3 + SNI) dan platform **Backend Rust + Azure Cosmos DB** (`https://enose-5c-backend.greenflower-243f4336.indonesiacentral.azurecontainerapps.io/`). Seluruh bukti uji **I1–I6** (termasuk `10.400` pesan diterima, `5/5` Surat Mati `T-ING-01..05`, deduplikasi `409`, LWT, OTA `0.1.0 -> 0.2.0` Slot `A -> B`, `T-OTA-02` `hash_tidak_cocok`, dan `T-OTA-06` `versi_turun`) tercatat pada `kontrak/berita_acara_integrasi_08.md`.
 - **Mode `live` (tidak dijalankan):** penugasan tidak menggunakan perangkat keras sensor gas & ADC eksternal; keterbatasan ini dicatat eksplisit pada laporan akhir.
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Uji integrasi broker MQTT dan kampanye OTA ujung ke ujung bersama pasangan Kelas 5C (menunggu alamat broker dari 5C).
+- Uji *rollback* otomatis berbasis *watchdog* perangkat keras pada citra rusak melalui broker nyata (*rollback* telah diverifikasi pada mesin keadaan papan `hasil/ota_status_T-OTA-04.log` & `T-OTA-05.log`, sedangkan OTA ujung ke ujung `0.1.0 -> 0.2.0`, penolakan hash salah `T-OTA-02`, dan anti-downgrade `T-OTA-06` telah lulus nyata di ESP32-S3 + EMQX Cloud + Azure).
 
 ## 7. Pernyataan Kredensial
 Arsip dan repositori ini tidak memuat kredensial, kata sandi, token, maupun kunci privat. Seluruh nilai rahasia ditempatkan pada berkas lokal yang diabaikan oleh `.gitignore`.

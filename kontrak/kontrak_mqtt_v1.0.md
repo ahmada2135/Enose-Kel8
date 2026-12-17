@@ -1,9 +1,9 @@
-# Kontrak Topik dan Muatan MQTT — v1.0 (Draf Pembekuan M2)
+# Kontrak Topik dan Muatan MQTT — v1.0 (Disahkan Bersama 5A Kel 8 & 5C Kel 9)
 
 - **Versi Kontrak:** `1.0`
-- **Status:** Draf siap dibekukan pada Milestone M2 bersama pasangan Kelas 5C
-- **Kelas 5A:** Kelompok 8 (Tugas P2 — Dataset D2: Klasifikasi 6 Gas, Mode `replay`)
-- **Kelas 5C:** [ISI NOMOR KELOMPOK PASANGAN 5C]
+- **Status:** Disahkan dan terverifikasi integrasi ujung ke ujung (I1–I6) pada `2026-12-17`
+- **Kelas 5A:** Kelompok 8 — Khusnul Khuluq Ahmada (`2042241001`), Galen Zahid Wajendra (`2042241044`) (Tugas P2 — Dataset D2: Klasifikasi 6 Gas, Mode `replay`)
+- **Kelas 5C:** Kelompok 9 — Melodya Sembiring (`2042241034`), Rizky Wahyu Putra (`2042241049`), Rahma Aprillia Putri (`2042241063`) (EMQX Cloud TLS `8883`, Backend Rust + Azure Cosmos DB)
 - **Rujukan:** Lampiran A Dokumen Penugasan Kolaboratif Teknologi IoT
 
 > **Aturan Perubahan:** Setelah ditandatangani pada M2, perubahan pada nama topik, nama medan, satuan, atau tipe data wajib melalui usulan perubahan tertulis yang disetujui perwakilan kedua kelas dan dicatat pada bagian Riwayat Versi.
@@ -19,8 +19,8 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 | Komponen | Nilai / Aturan | Keterangan |
 |---|---|---|
 | `iot5` | Tetap | Awalan seluruh mata kuliah. |
-| `{tenant}` | `kel08` *(sementara, konfirmasi saat M2)* | Huruf kecil, angka, tanda hubung. |
-| `{device_id}` | `g08-b01` *(sementara, konfirmasi saat M2)* | Unik per papan ESP32-S3, tidak dipakai ulang. |
+| `{tenant}` | `kel08` *(disahkan bersama 5C Kel 9)* | Huruf kecil, angka, tanda hubung. |
+| `{device_id}` | `g08-b01` *(disahkan bersama 5C Kel 9)* | Unik per papan ESP32-S3, tidak dipakai ulang. |
 | `{kategori}` | `telemetry`, `event`, `ota`, `state` | Tidak boleh ada kategori lain tanpa usulan tertulis. |
 
 ### Daftar Topik Lengkap

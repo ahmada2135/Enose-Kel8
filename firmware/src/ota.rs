@@ -7,7 +7,10 @@
 use core::fmt::Write;
 use esp_bootloader_esp_idf::ota::OtaImageState;
 use esp_bootloader_esp_idf::ota_updater::OtaUpdater;
-use esp_bootloader_esp_idf::partitions::{AppPartitionSubType, PARTITION_TABLE_MAX_LEN};
+use esp_bootloader_esp_idf::partitions::{
+    read_partition_table, AppPartitionSubType, PartitionTable, PartitionType,
+    PARTITION_TABLE_MAX_LEN,
+};
 use esp_storage::FlashStorage;
 use heapless::String;
 use sha2::{Digest, Sha256};
@@ -182,6 +185,16 @@ impl KlienOta {
         Some(offset_byte)
     }
 
+    /// Menentukan subtipe slot pasif berdasarkan partisi yang sedang berjalan secara perangkat keras (MMU).
+    fn subtipe_slot_pasif(pt: &PartitionTable<'_>) -> AppPartitionSubType {
+        match pt.booted_partition() {
+            Ok(Some(p)) if p.partition_type() == PartitionType::App(AppPartitionSubType::Ota1) => {
+                AppPartitionSubType::Ota0
+            }
+            _ => AppPartitionSubType::Ota1,
+        }
+    }
+
     /// Menulis potongan biner nyata ke slot pasif SPI Flash pada offset idempoten `seq * chunk_size_byte`.
     pub fn tulis_potongan_flash(
         &mut self,
@@ -194,8 +207,13 @@ impl KlienOta {
         }
         let offset = seq.saturating_mul(self.chunk_size_byte);
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
-        let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
-        let (mut pasif, _) = updater.next_partition().map_err(|_| "gagal_slot_pasif")?;
+        let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+        let pasif_sub = Self::subtipe_slot_pasif(&pt);
+        let pasif_entry = pt
+            .find_partition(PartitionType::App(pasif_sub))
+            .map_err(|_| "gagal_cari_partisi")?
+            .ok_or("partisi_pasif_tidak_ada")?;
+        let mut pasif = pasif_entry.as_flash_region(flash);
         pasif.write(offset, data).map_err(|_| "tulis_flash_gagal")?;
         let _ = self.terima_potongan(seq);
         Ok(())
@@ -208,14 +226,16 @@ impl KlienOta {
             return false;
         }
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
-        let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
+        let Ok(pt) = read_partition_table(flash, &mut pt_buf) else {
             self.transisi(OtaState::Failed, Some("tulis_flash_gagal"));
             return false;
         };
-        let Ok((mut pasif, _)) = updater.next_partition() else {
+        let pasif_sub = Self::subtipe_slot_pasif(&pt);
+        let Ok(Some(pasif_entry)) = pt.find_partition(PartitionType::App(pasif_sub)) else {
             self.transisi(OtaState::Failed, Some("tulis_flash_gagal"));
             return false;
         };
+        let mut pasif = pasif_entry.as_flash_region(flash);
 
         let mut hasher = Sha256::new();
         let mut buf = [0_u8; 1024];
@@ -394,11 +414,11 @@ impl KlienOta {
 
     pub fn slot_aktif_kode(flash: &mut FlashStorage<'_>) -> &'static str {
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
-        let Ok(mut updater) = OtaUpdater::new(flash, &mut pt_buf) else {
+        let Ok(pt) = read_partition_table(flash, &mut pt_buf) else {
             return "A";
         };
-        match updater.selected_partition() {
-            Ok(AppPartitionSubType::Ota1) => "B",
+        match pt.booted_partition() {
+            Ok(Some(p)) if p.partition_type() == PartitionType::App(AppPartitionSubType::Ota1) => "B",
             _ => "A",
         }
     }
@@ -412,11 +432,26 @@ impl KlienOta {
     }
 
     pub fn aktifkan_slot_pasif_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {
+        let pasif_sub = {
+            let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
+            let pt = read_partition_table(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
+            Self::subtipe_slot_pasif(&pt)
+        };
         let mut pt_buf = [0_u8; PARTITION_TABLE_MAX_LEN];
         let mut updater = OtaUpdater::new(flash, &mut pt_buf).map_err(|_| "gagal_baca_partisi")?;
-        updater
-            .activate_next_partition()
-            .map_err(|_| "gagal_aktifkan_slot")
+        let mut ota = updater.ota_data().map_err(|_| "gagal_baca_otadata")?;
+        // Workaround bug esp-bootloader-esp-idf 0.6.0 saat otadata kosong (Factory) -> Ota1
+        // menghitung inc=(1+1+2)%2=0: inisialisasi dulu ke Ota0 (seq=1), baru ke Ota1 (seq=2).
+        if matches!(ota.current_app_partition(), Ok(AppPartitionSubType::Factory))
+            && pasif_sub == AppPartitionSubType::Ota1
+        {
+            ota.set_current_app_partition(AppPartitionSubType::Ota0)
+                .map_err(|_| "gagal_init_otadata")?;
+        }
+        ota.set_current_app_partition(pasif_sub)
+            .map_err(|_| "gagal_aktifkan_slot")?;
+        ota.set_current_ota_state(OtaImageState::New)
+            .map_err(|_| "gagal_set_state_new")
     }
 
     pub fn tandai_rollback_flash(flash: &mut FlashStorage<'_>) -> Result<(), &'static str> {

@@ -1,9 +1,9 @@
-# Kontrak Manifes dan Protokol OTA — v1.0 (Draf Pembekuan M2)
+# Kontrak Manifes dan Protokol OTA — v1.0 (Disahkan Bersama 5A Kel 8 & 5C Kel 9)
 
 - **Versi Kontrak:** `1.0`
-- **Status:** Draf siap dibekukan pada Milestone M2 bersama pasangan Kelas 5C
-- **Kelas 5A:** Kelompok 8 (ESP32-S3 Flash 16 MB, Jalur A: `esp-hal` `no_std`, Mode `replay`)
-- **Kelas 5C:** [ISI NOMOR KELOMPOK PASANGAN 5C]
+- **Status:** Disahkan dan terverifikasi integrasi ujung ke ujung (I3–I4, T-OTA-02, T-OTA-06) pada `2026-12-17`
+- **Kelas 5A:** Kelompok 8 — Khusnul Khuluq Ahmada (`2042241001`), Galen Zahid Wajendra (`2042241044`) (ESP32-S3 Flash 16 MB, Jalur A: `esp-hal` `no_std`, Mode `replay`)
+- **Kelas 5C:** Kelompok 9 — Melodya Sembiring (`2042241034`), Rizky Wahyu Putra (`2042241049`), Rahma Aprillia Putri (`2042241063`) (EMQX Cloud TLS `8883`, Backend Rust + Azure Cosmos DB)
 - **Rujukan:** Bagian 10 dan Lampiran B Dokumen Penugasan Kolaboratif Teknologi IoT
 
 ---
@@ -125,4 +125,5 @@ Mengacu pada Flash **16 MB** ESP32-S3:
 
 | Versi | Tanggal | Disetujui oleh | Perubahan |
 |---|---|---|---|
-| 1.0-draf | 2026-12-11 | 5A (Kel 8) / [menunggu 5C] | Draf awal kontrak manifes & protokol OTA v1.0. |
+| 1.0-draf | 2026-12-11 | 5A (Kel 8) | Draf awal kontrak manifes & protokol OTA v1.0. |
+| 1.0 | 2026-12-17 | 5A (Kel 8) & 5C (Kel 9) | Pengesahan final dan verifikasi OTA ujung ke ujung (`0.1.0 -> 0.2.0`, slot `A -> B`, `T-OTA-02`, `T-OTA-06`). |

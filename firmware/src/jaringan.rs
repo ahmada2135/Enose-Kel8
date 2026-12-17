@@ -722,6 +722,9 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
             ekstrak_json_str(json, "campaign_id").unwrap_or(ctx.klien_ota.campaign_id.as_str()),
         );
         let camp = camp_owned.as_str();
+        if !ctx.klien_ota.campaign_id.is_empty() && camp != ctx.klien_ota.campaign_id.as_str() {
+            return Ok(());
+        }
         let data_b64 = ekstrak_json_str(json, "data").unwrap_or("");
         let chunk_sha = ekstrak_json_str(json, "chunk_sha256");
 
@@ -734,12 +737,31 @@ async fn tangani_publish_masuk<S: AsyncRead + AsyncWrite>(
                 _ => true,
             };
             if hash_ok {
-                if ctx
+                match ctx
                     .klien_ota
                     .tulis_potongan_flash(ctx.flash, seq, &ctx.chunk_buf[..n_dec])
-                    .is_ok()
                 {
-                    diterima = true;
+                    Ok(()) => {
+                        diterima = true;
+                        if ctx.klien_ota.chunk_diterima % 30 == 0
+                            && ctx.klien_ota.state == OtaState::Downloading
+                        {
+                            let _ = terbit_ota_status(
+                                stream,
+                                ctx.klien_ota,
+                                ctx.boot_id,
+                                ctx.msg_seq,
+                                ctx.pkt_id,
+                                ctx.t_boot,
+                                ctx.topik_ota_status,
+                                camp,
+                            )
+                            .await;
+                        }
+                    }
+                    Err(e) => {
+                        println!("[OTA] Gagal tulis flash chunk {}: {}", seq, e);
+                    }
                 }
             }
         }
