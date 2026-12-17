@@ -1,0 +1,168 @@
+# Bukti Pengujian Fisik OTA E2E ESP32-S3 + EMQX Cloud + Azure 5C
+# Waktu selesai: 2026-12-17T14:26:31Z
+# Campaign ID: ota-e2e-v020-prod2
+# Target Firmware: 0.2.0 (code=2, 870400 B, 425 chunks)
+# Target SHA-256: 1c336c4e1ba1f518aa9d9f9b2ac977d82c7415567349d02e8c99b139467d7481
+# Ekspektasi: CONFIRMED | Tercapai: True | IDLE pasca-uji: True | Post-inf: 5
+# Catatan T-OTA-07: Injected T-OTA-07 pattern: duplicate seq=0, out-of-order seq=2 before seq=1
+# Total ota/ack tercatat: 426 (unik: 425/425)
+
+=== 1. RANTAI STATUS OTA & MQTT EMQX CLOUD ===
+[2026-12-17T14:23:27Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-state-000333","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":432240,"fw_version":"0.1.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"A"}
+
+[2026-12-17T14:23:44Z] iot5/kel08/g08-b01/telemetry/health
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-hlth-000365","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":465457,"fw_version":"0.1.0","mode":"replay","synthetic":false,"heap_bebas_byte":42384,"rssi_dbm":-47,"reconnect_count":2,"publish_gagal_count":0,"reset_reason":"power_on","slot_aktif":"A"}
+
+[2026-12-17T14:23:45Z] iot5/kel08/g08-b01/ota/offer
+{"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "srv-ota-e2e-v020-prod2-offer", "ts": "2026-12-17T14:23:45Z", "ts_sync": true, "campaign_id": "ota-e2e-v020-prod2", "fw_version": "0.2.0", "fw_version_code": 2, "fw_sha256": "1c336c4e1ba1f518aa9d9f9b2ac977d82c7415567349d02e8c99b139467d7481", "fw_size_byte": 870400, "chunk_size_byte": 2048, "chunk_count": 425, "chunk_encoding": "base64", "min_fw_version_code": 1, "allow_downgrade": false, "timeout_unduh_s": 240, "timeout_self_test_s": 45}
+
+[2026-12-17T14:23:45Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000367","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":466855,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"OFFERED","state_sebelumnya":"IDLE","alasan":null,"chunk_diterima":0,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:23:46Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000368","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":466948,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":0,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:23:57Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000399","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":478140,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":30,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:24:08Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000430","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":489017,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":60,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:24:18Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000461","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":499817,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":90,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:24:29Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000492","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":510516,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":120,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:24:40Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000523","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":521328,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":150,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:24:51Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000554","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":532147,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":180,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:02Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000585","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":543213,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":210,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:12Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000616","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":553894,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":240,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:23Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000647","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":564556,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":270,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:34Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000678","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":575418,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":300,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:45Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000709","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":586426,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":330,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:25:56Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000740","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":597736,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":360,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:07Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000771","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":608647,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":390,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:18Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000802","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":619321,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":420,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:20Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000809","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":621301,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"VERIFYING","state_sebelumnya":"DOWNLOADING","alasan":null,"chunk_diterima":425,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:20Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000810","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":621876,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"READY_TO_BOOT","state_sebelumnya":"VERIFYING","alasan":null,"chunk_diterima":425,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:21Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-ota-000811","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":622029,"fw_version":"0.1.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"REBOOTING","state_sebelumnya":"READY_TO_BOOT","alasan":null,"chunk_diterima":425,"chunk_total":425,"fw_version_berjalan":"0.1.0","fw_version_sasaran":"0.2.0","slot_aktif":"A","slot_sasaran":"B"}
+
+[2026-12-17T14:26:25Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-state-000332","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":432135,"fw_version":"0.1.0","mode":"replay","synthetic":false,"status":"offline","alasan":"will","slot_aktif":"A"}
+
+[2026-12-17T14:26:25Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":3709,"fw_version":"0.2.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"B"}
+
+[2026-12-17T14:26:25Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-ota-000003","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":3802,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"SELF_TEST","state_sebelumnya":"REBOOTING","alasan":null,"chunk_diterima":0,"chunk_total":0,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.2.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-17T14:26:26Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-ota-000004","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":3982,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"CONFIRMED","state_sebelumnya":"SELF_TEST","alasan":null,"chunk_diterima":0,"chunk_total":0,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.2.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-17T14:26:26Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-ota-000005","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":4058,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v020-prod2","state":"IDLE","state_sebelumnya":"CONFIRMED","alasan":"kampanye_selesai","chunk_diterima":0,"chunk_total":0,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.2.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-17T14:26:26Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-inf-000006","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":4405,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"toluena","label_idx":5,"skor":[0.055186,0.032210,0.000004,0.133376,0.000093,0.779131],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":261,"sumber_cuplikan":"D2:batch10:baris00141"}
+
+[2026-12-17T14:26:27Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-inf-000007","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":5477,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"asetaldehida","label_idx":3,"skor":[0.296288,0.128029,0.000021,0.371626,0.000455,0.203581],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":278,"sumber_cuplikan":"D2:batch10:baris03329"}
+
+[2026-12-17T14:26:28Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-inf-000008","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":6567,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"etanol","label_idx":0,"skor":[0.588976,0.043392,0.000011,0.148469,0.000412,0.218739],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":267,"sumber_cuplikan":"D2:batch10:baris03277"}
+
+[2026-12-17T14:26:29Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-inf-000009","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":7668,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"etanol","label_idx":0,"skor":[0.433417,0.030756,0.000020,0.294084,0.000409,0.241314],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":265,"sumber_cuplikan":"D2:batch10:baris03361"}
+
+[2026-12-17T14:26:30Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-3794a3bf-inf-000010","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":8760,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"etanol","label_idx":0,"skor":[0.385258,0.022579,0.000026,0.375276,0.000821,0.216040],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":281,"sumber_cuplikan":"D2:batch10:baris03449"}
+
+=== 2. SAMPEL ota/ack (awal & akhir) ===
+[2026-12-17T14:23:46Z] seq=0 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-e4e11517-ack-000369", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 467237, "fw_version": "0.1.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v020-prod2", "seq": 0, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-17T14:23:46Z] seq=0 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-e4e11517-ack-000370", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 467554, "fw_version": "0.1.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v020-prod2", "seq": 0, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-17T14:23:47Z] seq=1 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-e4e11517-ack-000372", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 468335, "fw_version": "0.1.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v020-prod2", "seq": 1, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-17T14:23:46Z] seq=2 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-e4e11517-ack-000371", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 467916, "fw_version": "0.1.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v020-prod2", "seq": 2, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-17T14:26:20Z] seq=424 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-e4e11517-ack-000808", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 621212, "fw_version": "0.1.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v020-prod2", "seq": 424, "diterima": true, "chunk_hash_cocok": true}
+
+=== 3. LOG SERIAL ESP32-S3 (COM4, 115200 bps) ===
+[2026-12-17T14:23:45Z] [OTA] Offer campaign='ota-e2e-v020-prod2' fw=0.2.0 (code=2) size=870400 chunks=425 -> DOWNLOADING
+[2026-12-17T14:26:20Z] [OTA] Seluruh potongan diterima, memverifikasi SHA-256 pada SPI Flash...
+[2026-12-17T14:26:20Z] [OTA] SHA-256 cocok! Menyimpan persistensi & mengaktifkan partisi pasif...
+[2026-12-17T14:26:21Z] ESP-ROM:esp32s3-20210327
+[2026-12-17T14:26:21Z] Build:Mar 27 2021
+[2026-12-17T14:26:21Z] rst:0x3 (RTC_SW_SYS_RST),boot:0x9 (SPI_FAST_FLASH_BOOT)
+[2026-12-17T14:26:21Z] Saved PC:0x40378822
+[2026-12-17T14:26:21Z] SPIWP:0xee
+[2026-12-17T14:26:21Z] mode:DIO, clock div:2
+[2026-12-17T14:26:21Z] load:0x3fce2820,len:0x158c
+[2026-12-17T14:26:21Z] load:0x403c8700,len:0xd24
+[2026-12-17T14:26:21Z] load:0x403cb700,len:0x2f34
+[2026-12-17T14:26:21Z] entry 0x403c8924
+[2026-12-17T14:26:21Z] I (31) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+[2026-12-17T14:26:21Z] I (31) boot: compile time Nov 26 2025 12:27:56
+[2026-12-17T14:26:21Z] I (32) boot: Multicore bootloader
+[2026-12-17T14:26:21Z] I (33) boot: chip revision: v0.2
+[2026-12-17T14:26:21Z] I (36) boot: efuse block revision: v1.3
+[2026-12-17T14:26:21Z] I (40) boot.esp32s3: Boot SPI Speed : 40MHz
+[2026-12-17T14:26:21Z] I (43) boot.esp32s3: SPI Mode       : DIO
+[2026-12-17T14:26:21Z] I (47) boot.esp32s3: SPI Flash Size : 16MB
+[2026-12-17T14:26:21Z] I (51) boot: Enabling RNG early entropy source...
+[2026-12-17T14:26:21Z] I (56) boot: Partition Table:
+[2026-12-17T14:26:21Z] I (58) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-17T14:26:21Z] I (64) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-17T14:26:21Z] I (71) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+[2026-12-17T14:26:21Z] I (78) boot:  2 phy_init         RF data          01 01 00011000 00001000
+[2026-12-17T14:26:21Z] I (84) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+[2026-12-17T14:26:21Z] I (91) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+[2026-12-17T14:26:21Z] I (97) boot:  5 storage          Unknown data     01 82 00620000 00200000
+[2026-12-17T14:26:21Z] I (104) boot: End of partition table
+[2026-12-17T14:26:21Z] I (107) esp_image: segment 0: paddr=00320020 vaddr=3c000020 size=26708h (157448) map
+[2026-12-17T14:26:21Z] I (153) esp_image: segment 1: paddr=00346730 vaddr=3fc92738 size=0359ch ( 13724) load
+[2026-12-17T14:26:21Z] I (157) esp_image: segment 2: paddr=00349cd4 vaddr=40378000 size=06344h ( 25412) load
+[2026-12-17T14:26:21Z] I (165) esp_image: segment 3: paddr=00350020 vaddr=42030020 size=a03b4h (656308) map
+[2026-12-17T14:26:22Z] I (326) esp_image: segment 4: paddr=003f03dc vaddr=4037e344 size=043f4h ( 17396) load
+[2026-12-17T14:26:22Z] I (336) boot: Loaded app from partition at offset 0x320000
+[2026-12-17T14:26:22Z] I (336) boot: Disabling RNG early entropy source...
+[2026-12-17T14:26:23Z] [BOOT] fw=0.2.0 code=2 device=g08-b01 slot=B boot_id=3794a3bf reset=software pending_verify=true heap_free=90112 wdt_ms=45000
+[2026-12-17T14:26:23Z] [NET] Menunggu IP DHCP...
+[2026-12-17T14:26:23Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-17T14:26:24Z] [WIFI] Tersambung (RSSI=-46 dBm)! Memantau sambungan & RSSI aktual...
+[2026-12-17T14:26:24Z] [NET] IPv4 diperoleh: 172.20.10.13/28
+[2026-12-17T14:26:24Z] [DNS] Menyelesaikan domain 'o0f86d1e.ala.asia-southeast1.emqxsl.com' ...
+[2026-12-17T14:26:24Z] [MQTT] Menyambung TLS 1.3 ke o0f86d1e.ala.asia-southeast1.emqxsl.com (13.215.235.56:8883) ...
+[2026-12-17T14:26:25Z] [TLS] Handshake TLS 1.3 + SNI 'o0f86d1e.ala.asia-southeast1.emqxsl.com' (CA DigiCert Root terverifikasi) berhasil!
+[2026-12-17T14:26:25Z] [MQTT] CONNACK OK (slot=B, fw=0.2.0, boot_id=3794a3bf, reset=software)!
+[2026-12-17T14:26:25Z] [OTA] Terdeteksi PendingVerify (campaign='ota-e2e-v020-prod2', timeout=45s)! Menjalankan SELF_TEST...
+[2026-12-17T14:26:25Z] [OTA] Hasil SELF_TEST: perangkat_ok=true inferensi_ok=true jaringan_ok=true tepat_waktu=true
+[2026-12-17T14:26:26Z] [OTA] SELF_TEST LULUS -> CONFIRMED (otadata ditandai Valid)!
+[2026-12-17T14:26:26Z] [MQTT] Subscribe ota/offer & ota/chunk OK! Memulai telemetri mode replay...
+
+=== 4. VERIFIKASI PLATFORM 5C AZURE (/api/devices) ===
+{"devices":[{"connection_state":"online","device_id":"g08-b01","fw_version":"0.2.0","heap_bebas_byte":42384,"last_seen":"2026-12-17T14:26:28.984+00:00","last_seen_ms":1797517588984,"last_state_reason":"boot","mode":"replay","ota_campaign_id":"ota-e2e-v020-prod2","ota_chunk_diterima":0,"ota_chunk_total":0,"ota_state":"IDLE","ota_updated_at_ms":1797517586555,"publish_gagal_count":0,"reconnect_count":2,"rssi_dbm":-47,"slot_aktif":"B","tenant":"kel08"}]}

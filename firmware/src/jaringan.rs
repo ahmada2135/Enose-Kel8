@@ -1,8 +1,8 @@
 //! Modul jaringan Wi-Fi + DHCP + DNS + TLS 1.3 (terverifikasi CA) + Klien MQTT 3.1.1 nyata (`no_std` + Embassy).
 //!
 //! Perbaikan P0/P1:
-//! - Verifikasi sertifikat X.509 CA broker (`DigiCert Global Root G2`) + SAN/CN + tanda tangan TLS 1.3
-//!   melalui `embedded_tls::pki::CertVerifier` (`--features tls-verify`, aktif bawaan).
+//! - Verifikasi sertifikat X.509 CA broker (`DigiCert Global Root CA` -> cross-signed G2 -> intermediate -> leaf)
+//!   + SAN/CN + tanda tangan TLS 1.3 melalui `embedded_tls::pki::CertVerifier` (`--features tls-verify`, aktif bawaan).
 //! - Validasi ketat `PUBACK`, `SUBACK` (termasuk kode tolak `0x80`), dan `PINGRESP` berbatas waktu.
 //! - Telemetri kesehatan nyata: `rssi_dbm` dari `WifiController::rssi()`, `reset_reason` dari perangkat keras
 //!   `esp_hal::system::reset_reason()`, `heap_bebas_byte` aktual, dan `slot_aktif` dari MMU.
@@ -44,7 +44,7 @@ use static_cell::StaticCell;
 
 use crate::akuisisi::SumberReplay;
 #[cfg(feature = "tls-verify")]
-use crate::ca_emqx::DIGICERT_GLOBAL_ROOT_G2_DER;
+use crate::ca_emqx::EMQX_ROOT_CA_DER;
 use crate::inferensi;
 use crate::ota::{
     cek_hex_64, KlienOta, ManifesOta, OtaState, PersistenKampanyeOta, StatusPersisten,
@@ -79,12 +79,12 @@ impl RngCore for EspCryptoRng {
 impl CryptoRng for EspCryptoRng {}
 
 /// Penyedia kripto TLS 1.3 terverifikasi: memeriksa rantai X.509 hingga Root CA publik
-/// (`DigiCert Global Root G2`), kecocokan nama host SAN/CN, dan tanda tangan server TLS 1.3.
+/// (`DigiCert Global Root CA`), kecocokan nama host SAN/CN, dan tanda tangan server TLS 1.3.
 /// Catatan: memakai `NoClock` karena perangkat tidak menjalankan SNTP (`ts_sync: false`).
 #[cfg(feature = "tls-verify")]
 struct VerifiedTlsProvider<'a> {
     rng: EspCryptoRng,
-    verifier: embedded_tls::pki::CertVerifier<'a, Aes128GcmSha256, NoClock, 4096>,
+    verifier: embedded_tls::pki::CertVerifier<'a, Aes128GcmSha256, NoClock, 4608>,
 }
 
 #[cfg(feature = "tls-verify")]
@@ -1733,7 +1733,7 @@ pub async fn jalankan_klien_mqtt_wifi(
             let open_res = tls
                 .open(TlsContext::new(
                     &tls_cfg,
-                    VerifiedTlsProvider::new(rng, DIGICERT_GLOBAL_ROOT_G2_DER),
+                    VerifiedTlsProvider::new(rng, EMQX_ROOT_CA_DER),
                 ))
                 .await;
 
@@ -1755,7 +1755,7 @@ pub async fn jalankan_klien_mqtt_wifi(
                 "[TLS] Handshake TLS 1.3 + SNI '{}' {} berhasil!",
                 broker_host,
                 if cfg!(feature = "tls-verify") {
-                    "(CA DigiCert G2 terverifikasi)"
+                    "(CA DigiCert Root terverifikasi)"
                 } else {
                     "(tanpa verifikasi CA)"
                 }

@@ -1,0 +1,75 @@
+# Bukti Pengujian Fisik ESP32-S3 (COM4) Pasca-Audit P0/P1
+# Waktu tangkap: 2026-12-17T14:17:50Z
+# Firmware: 0.1.0 (code=1), default features = [tls-verify], 0 destructive flash test
+# Root CA: DigiCert Global Root CA (SHA-256: 4348a0e9444c78cb265e058d5e8944b4d84f9662bd26db257f8934a443c70161)
+
+=== 1. SERIAL BOOT & TLS 1.3 VERIFICATION LOG (COM4, 115200 bps) ===
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x9 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:2
+load:0x3fce2820,len:0x158c
+load:0x403c8700,len:0xd24
+load:0x403cb700,len:0x2f34
+entry 0x403c8924
+I (29) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+I (30) boot: compile time Nov 26 2025 12:27:56
+I (30) boot: Multicore bootloader
+I (31) boot: chip revision: v0.2
+I (34) boot: efuse block revision: v1.3
+I (38) boot.esp32s3: Boot SPI Speed : 40MHz
+I (42) boot.esp32s3: SPI Mode       : DIO
+I (45) boot.esp32s3: SPI Flash Size : 16MB
+I (49) boot: Enabling RNG early entropy source...
+I (54) boot: Partition Table:
+I (56) boot: ## Label            Usage          Type ST Offset   Length
+I (63) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (69) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+I (76) boot:  2 phy_init         RF data          01 01 00011000 00001000
+I (82) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+I (89) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+I (95) boot:  5 storage          Unknown data     01 82 00620000 00200000
+I (102) boot: End of partition table
+I (105) esp_image: segment 0: paddr=00020020 vaddr=3c000020 size=26708h (157448) map
+I (151) esp_image: segment 1: paddr=00046730 vaddr=3fc92738 size=0359ch ( 13724) load
+I (155) esp_image: segment 2: paddr=00049cd4 vaddr=40378000 size=06344h ( 25412) load
+I (163) esp_image: segment 3: paddr=00050020 vaddr=42030020 size=a03b0h (656304) map
+I (324) esp_image: segment 4: paddr=000f03d8 vaddr=4037e344 size=043f4h ( 17396) load
+I (334) boot: Loaded app from partition at offset 0x20000
+I (334) boot: Disabling RNG early entropy source...
+[BOOT] fw=0.1.0 code=1 device=g08-b01 slot=A boot_id=e4e11517 reset=power_on pending_verify=false heap_free=90112 wdt_ms=60000
+[NET] Menunggu IP DHCP...
+[WIFI] Menyambung ke SSID 'BlackBerry' ...
+[WIFI] Tersambung (RSSI=-36 dBm)! Memantau sambungan & RSSI aktual...
+[NET] IPv4 diperoleh: 172.20.10.13/28
+[DNS] Menyelesaikan domain 'o0f86d1e.ala.asia-southeast1.emqxsl.com' ...
+[MQTT] Menyambung TLS 1.3 ke o0f86d1e.ala.asia-southeast1.emqxsl.com (13.251.19.66:8883) ...
+[TLS] Handshake TLS 1.3 + SNI 'o0f86d1e.ala.asia-southeast1.emqxsl.com' (CA DigiCert Root terverifikasi) berhasil!
+[MQTT] CONNACK OK (slot=A, fw=0.1.0, boot_id=e4e11517, reset=power_on)!
+[MQTT] Subscribe ota/offer & ota/chunk OK! Memulai telemetri mode replay...
+
+=== 2. LIVE EMQX CLOUD PAYLOADS (12 pesan, health_seen=True) ===
+[2026-12-17T14:17:37Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":4177,"fw_version":"0.1.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"A"}
+
+[2026-12-17T14:17:38Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-inf-000086","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":99702,"fw_version":"0.1.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"aseton","label_idx":4,"skor":[0.000000,0.000000,0.000000,0.000000,1.000000,0.000000],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":302,"sumber_cuplikan":"D2:batch10:baris01730"}
+
+[2026-12-17T14:17:39Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-inf-000087","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":100858,"fw_version":"0.1.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"aseton","label_idx":4,"skor":[0.000000,0.000000,0.000000,0.000000,1.000000,0.000000],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":298,"sumber_cuplikan":"D2:batch10:baris02140"}
+
+[2026-12-17T14:17:41Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-inf-000088","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":102021,"fw_version":"0.1.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"aseton","label_idx":4,"skor":[0.000000,0.000000,0.035038,0.009420,0.847225,0.108317],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":296,"sumber_cuplikan":"D2:batch08:baris00013"}
+
+[2026-12-17T14:17:42Z] iot5/kel08/g08-b01/telemetry/inference
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-inf-000089","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":103145,"fw_version":"0.1.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"aseton","label_idx":4,"skor":[0.000000,0.000000,0.000001,0.000007,0.999988,0.000004],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":296,"sumber_cuplikan":"D2:batch10:baris03470"}
+
+[2026-12-17T14:17:37Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":4177,"fw_version":"0.1.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"A"}
+
+[2026-12-17T14:17:49Z] iot5/kel08/g08-b01/telemetry/health
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-e4e11517-hlth-000096","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":109931,"fw_version":"0.1.0","mode":"replay","synthetic":false,"heap_bebas_byte":42384,"rssi_dbm":-32,"reconnect_count":0,"publish_gagal_count":0,"reset_reason":"power_on","slot_aktif":"A"}
+
+=== 3. VERIFIKASI PLATFORM 5C AZURE (/api/devices) ===
+{"devices":[{"connection_state":"online","device_id":"g08-b01","fw_version":"0.1.0","heap_bebas_byte":42384,"last_seen":"2026-12-17T14:17:50.430+00:00","last_seen_ms":1797517070430,"last_state_reason":"boot","mode":"replay","ota_campaign_id":"none","ota_chunk_diterima":0,"ota_chunk_total":0,"ota_state":"IDLE","ota_updated_at_ms":1797516963920,"publish_gagal_count":0,"reconnect_count":0,"rssi_dbm":-32,"slot_aktif":"A","tenant":"kel08"}]}

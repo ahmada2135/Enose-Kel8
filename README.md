@@ -36,7 +36,7 @@ python -m venv .venv
 ```
 
 ### B. Firmware ESP32-S3 (Jalur A — `esp-hal` + `esp-radio` + `embassy` + `embedded-tls`)
-1. Salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) dan isi kredensial lokal Wi-Fi & broker EMQX Cloud (`MQTT_BROKER_PORT=8883` mengaktifkan TLS 1.3 + SNI + verifikasi CA publik `DigiCert Global Root G2` bawaan via fitur `tls-verify`).
+1. Salin `.env.contoh` menjadi `.env` (diabaikan `.gitignore`) dan isi kredensial lokal Wi-Fi & broker EMQX Cloud (`MQTT_BROKER_PORT=8883` mengaktifkan TLS 1.3 + SNI + verifikasi CA publik `DigiCert Global Root CA` bawaan via fitur `tls-verify`).
 2. **Build produksi (NON-destruktif — tidak menulis partisi pasif saat boot normal):**
 ```powershell
 cd firmware
@@ -83,15 +83,20 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 | Matriks Uji & Audit Final | `hasil/matriks_pengujian_5A.csv`, `hasil/matriks_integrasi_I1_I6.csv`, `hasil/ringkasan_penerimaan_A1_A8.md`, `FINAL_AUDIT_5A.md` | Rekonsiliasi audit M8 |
 
 ## 5. Status Integrasi Kelas 5C & Keterbatasan Jujur
+- **Verifikasi Fisik ESP32-S3 (`COM4`) Pasca-Audit (2026-12-17 14:15–14:31 UTC):**
+  - `hasil/uji_fisik_tls_mqtt_pasca_audit.log`: TLS 1.3 + SNI + CA `DigiCert Global Root CA` lulus, `CONNACK OK`, RSSI dinamis nyata (`-36/-32/-47/-35 dBm`), `reset_reason` nyata (`power_on → software`), `sumber_cuplikan` `D2:batchXX:barisYYYYY`.
+  - `hasil/uji_fisik_ota_T-OTA-01.log`: `T-OTA-01` + `T-OTA-07` (`0.1.0` Slot `A` → `0.2.0` Slot `B`, `425/425` potongan, duplikat `seq=0` & tak-berurutan `seq=2` sebelum `seq=1`, persistensi `campaign_id` lintas reboot, `SELF_TEST` 3-butir → `CONFIRMED` → `IDLE`).
+  - `hasil/uji_fisik_ota_T-OTA-04_rollback.log`: **`T-OTA-04` / `I4` *rollback* fisik nyata** (`0.2.0` Slot `B` → `0.3.0-failtest` Slot `A` → `SELF_TEST` gagal `inferensi_ok=false` → `ROLLED_BACK` → *bootloader* ESP-IDF otomatis kembali ke `0.2.0` Slot `B` & telemetri pulih).
+  - `hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log`: `T-OTA-06` (`FAILED: versi_turun`) & `T-OTA-03` (unduhan terputus aman & pulih ke `IDLE`).
 - **Integrasi bersama Kelas 5C Kelompok 9** (`kontrak/berita_acara_integrasi_08.md`, `hasil/matriks_integrasi_I1_I6.csv`):
-  - **PASS:** `I1` (kontrak & 5/5 Surat Mati `T-ING-01..05` + dedup `T-MQTT-04`), `I3` (OTA nyata historis `e8d85cc`: `0.1.0` Slot `A` → `0.2.0` Slot `B`), serta uji OTA tambahan `T-OTA-02` (`hash_tidak_cocok`) & `T-OTA-06` (`versi_turun`).
-  - **PARTIAL:** `I2` (`10.400` diterima / `10.392` sah tercatat di Azure, belum ada log terpasangan counter 5A sesi kontinu `>= 30 mnt`), `I4` (rollback mesin keadaan lulus & kode *watchdog*/`uji-rollback-gagal` terkompilasi, belum diuji fisik via broker nyata), `I6` (LWT & `boot_id` unik terverifikasi, belum ada log berstempel waktu 3-gangguan).
+  - **PASS:** `I1` (kontrak & 5/5 Surat Mati `T-ING-01..05` + dedup `T-MQTT-04`), `I3` (OTA `CONFIRMED` `0.1.0 → 0.2.0`), `I4` (*rollback* fisik `ROLLED_BACK` `0.2.0 → 0.3.0-failtest → 0.2.0`).
+  - **PARTIAL:** `I2` (`10.400` diterima / `10.392` sah tercatat di Azure, belum ada log terpasangan counter 5A sesi kontinu `>= 30 mnt`), `I6` (LWT & `boot_id` unik terverifikasi, belum ada log berstempel waktu 3-gangguan).
   - **BLOCKED (Dependency 5C):** `I5` (PDF otomatis dari Cosmos DB 5C belum diterima).
 - **Mode `live` (`A8` / `T-LIV-01`):** **N/A — TIDAK DIJALANKAN** (ruang lingkup `replay-only`, tanpa sensor gas & ADC eksternal).
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Uji ulang fisik pada ESP32-S3 untuk build produksi pasca-audit (`870.352 B`, `tls-verify` CA DigiCert G2 + `NoClock`, ACK ketat, RSSI & `reset_reason` aktual, persistensi kampanye di `storage`).
-- Uji fisik *rollback* ujung ke ujung melalui broker nyata (`T-OTA-04/05`, `I4`), rekaman sesi kontinu terpasangan `>= 30 menit` (`I2`), dan uji pemulihan 3 gangguan berstempel waktu (`I6`).
+- Uji citra *hang* khusus tanpa `wdt.feed()` untuk `T-OTA-05` secara terpisah (*rollback* fisik *bootloader* sendiri sudah terbukti pada `T-OTA-04`/`I4`).
+- Rekaman sesi kontinu terpasangan `>= 30 menit` (`I2`) dan uji pemulihan 3 gangguan berstempel waktu formal (`I6`).
 - Pencocokan laporan PDF otomatis periode I2–I4 dari Kelas 5C Kelompok 9 (`I5`).
 
 ## 7. Pernyataan Kredensial
