@@ -304,6 +304,20 @@ async fn main(spawner: Spawner) {
         wdt.enable();
     }
 
+    // Mode uji terkendali T-OTA-05 (`--features uji-watchdog-hang`):
+    // Saat PendingVerify, sengaja macet tanpa memberi makan MWDT agar reset perangkat keras TIMG1
+    // memicu rollback otomatis bootloader ke slot sebelumnya dan melaporkan `boot_gagal_watchdog`.
+    #[cfg(feature = "uji-watchdog-hang")]
+    if pending_verify {
+        println!(
+            "[UJI-WDT] Mode uji-watchdog-hang aktif pada PendingVerify: menghentikan wdt.feed() untuk T-OTA-05 ({} ms)...",
+            wdt_ms
+        );
+        loop {
+            core::hint::spin_loop();
+        }
+    }
+
     // Mode operasional produksi (NON-destruktif: tidak menyentuh slot pasif saat boot normal!)
     if let (Some(ssid), Some(broker_host)) = (jaringan::WIFI_SSID, jaringan::MQTT_BROKER_HOST) {
         jaringan::jalankan_klien_mqtt_wifi(

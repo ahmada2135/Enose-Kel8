@@ -14,6 +14,8 @@ uji-m4 = []
 uji-m5m6 = []
 # Mode uji terkendali T-OTA-04: menggagalkan self-test inferensi secara sengaja untuk menguji rollback
 uji-rollback-gagal = []
+# Mode uji terkendali T-OTA-05: macet saat PendingVerify tanpa wdt.feed() agar reset MWDT memicu rollback bootloader
+uji-watchdog-hang = []
 
 [dependencies]
 esp-hal = { version = "1.2.3", features = ["esp32s3", "unstable"] }

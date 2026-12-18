@@ -47,6 +47,7 @@ espflash flash --partition-table partisi.csv --monitor target/xtensa-esp32s3-non
    - Benchmark M4 (100 vektor acuan + 1.000 pengulangan latensi): `cargo +esp build --release --features uji-m4`
    - Uji lokal M5/M6 + uji tulis partisi pasif (hanya di lab, **bukan** produksi): `cargo +esp build --release --features uji-m5m6`
    - Citra uji *rollback* terkendali T-OTA-04 (sengaja menggagalkan *self-test* inferensi): `cargo +esp build --release --features uji-rollback-gagal`
+   - Citra uji *watchdog hang* terkendali T-OTA-05 (sengaja menghentikan `wdt.feed()` saat `PendingVerify`): `cargo +esp build --release --features uji-watchdog-hang`
 
 ### C. Laporan LaTeX (MiKTeX 25.12 — Terverifikasi 0 Error, 0 Undefined Citation/Ref)
 ```powershell
