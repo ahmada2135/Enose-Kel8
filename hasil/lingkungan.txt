@@ -1,4 +1,4 @@
-﻿Python (.venv): Python 3.12.10
+Python (.venv): Python 3.12.10
 Rust (esp): rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)
 espflash: espflash 4.5.0
 gnuplot: gnuplot 6.0 patchlevel 4
