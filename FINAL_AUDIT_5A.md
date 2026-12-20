@@ -47,9 +47,9 @@ Seluruh temuan teknis P0–P3 dari audit baseline `e8d85cc` telah diperbaiki pad
 
 ## 4. Sisa Blocker & Keterbatasan Jujur
 
-1. **Integrasi Bersama 5A & 5C (untuk penutupan penuh `I2` & `I6`):**
-   - `I2`: rekaman log terpasangan sesi kontinu `>= 30 menit` (counter 5A vs DB 5C).
-   - `I6`: log berstempel waktu untuk 3 skenario gangguan (putus Wi-Fi, gangguan broker, cabut daya paksa).
+1. **Integrasi Bersama 5A & 5C (sisa verifikasi eksternal):**
+   - `I2`: sisi 5A selesai penuh (`30,17 menit`, `1.717/1.717` pesan unik `seq 284..2000`, `0` hilang, `0` reconnect baru, `heap` konstan `42.384 B` pada `hasil/uji_fisik_kontinu_I2_30mnt.log`); tersisa ekspor jumlah baris permanen Cosmos DB oleh Kelas 5C Kel 9 karena penghitung `/api/health` Azure bersifat *in-memory*.
+   - `I6`: reset paksa (`4,51 dtk` online / `4,75 dtk` inf + LWT), cabut daya USB (LWT), dan putus-sambung Wi-Fi (`18,25 dtk` + `4,07 dtk` TLS/MQTT = `22,32 dtk`) sudah terukur penuh pada `hasil/uji_fisik_ketahanan_I6.log`; skenario matikan/hidupkan broker tidak dapat dijalankan 5A karena EMQX Cloud Serverless adalah layanan SaaS terkelola bersama.
 2. **Sisi 5C Kelompok 9 (Dependency Eksternal):**
    - `I5`: menjalankan rantai `laporan_otomatis/` atas data Cosmos DB nyata (`synthetic = false`) periode I2–I4 dan verifikasi silang dengan 5A.
 3. **Keterbatasan Permanen Ruang Lingkup:**

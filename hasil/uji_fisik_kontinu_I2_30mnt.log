@@ -1,0 +1,50 @@
+# Bukti Sesi Telemetri Kontinu >= 30 Menit (I2 — Pasangan 5A EMQX vs Azure 5C Cosmos DB)
+# Mulai  : 2026-12-20T17:28:50Z
+# Selesai: 2026-12-20T17:59:00Z
+# Durasi : 1810.34 detik (30.17 menit)
+# Total pesan unik terpantau 5A (EMQX): 1717 (inf=1662, health=55, state=0)
+# Delta Azure 5C (/api/health): received=+720, accepted=+720, rejected=+0, duplicates=+0
+# Selisih (Azure accepted_delta - 5A listener total): -997
+# Max payload size: 542 B (<= 4096 B)
+# Reconnect pengamat laptop: 1 | ['2026-12-20T17:59:03Z rc=Normal disconnection']
+# Sebaran msg_seq ESP32: {"0b8764c9": {"min_seq": 284, "max_seq": 2000, "unique_observed": 1717, "span_expected": 1717, "missing_from_listener": 0}}
+# RSSI aktual (dBm): {"min": -67, "max": -30, "mean": -53.73}
+# Heap bebas (B): {"min": 42384, "max": 42384}
+# Latensi inferensi (us): {"min": 231, "max": 421, "mean": 267.58}
+# ESP32 publish_gagal_count maks: 1
+
+=== SAMPEL AWAL ===
+[2026-12-20T17:28:51Z] {"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-0b8764c9-inf-000284","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":318280,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"etanol","label_idx":0,"skor":[0.726349,0.003627,0.000000,0.224610,0.000002,0.045412],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":274,"sumber_cuplikan":"D2:batch10:baris00441"}
+
+=== SAMPEL AKHIR ===
+[2026-12-20T17:59:00Z] {"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-0b8764c9-inf-002000","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":2127757,"fw_version":"0.2.0","mode":"replay","synthetic":false,"model_id":"P2-logreg-128x6-v1","model_sha256":"164622163ebd579772b4881ac070eab4b8e64f32f4316809de5e1c4c2cd8a28b","tugas":"klasifikasi","label":"etanol","label_idx":0,"skor":[1.000000,0.000000,0.000000,0.000001,0.000000,0.000000],"nilai":null,"nilai_satuan":null,"latensi_inferensi_us":273,"sumber_cuplikan":"D2:batch10:baris01235"}
+
+=== SAMPEL HEALTH TERAKHIR ===
+[2026-12-20T17:58:38Z] {"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-0b8764c9-hlth-001980","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":2105926,"fw_version":"0.2.0","mode":"replay","synthetic":false,"heap_bebas_byte":42384,"rssi_dbm":-50,"reconnect_count":1,"publish_gagal_count":1,"reset_reason":"power_on","slot_aktif":"B"}
+
+=== SNAPSHOT AZURE 5C /api/devices (AKHIR) ===
+{
+  "devices": [
+    {
+      "connection_state": "online",
+      "device_id": "g08-b01",
+      "fw_version": "0.2.0",
+      "heap_bebas_byte": 42384,
+      "last_seen": "2026-12-20T17:59:02.336+00:00",
+      "last_seen_ms": 1797789542336,
+      "last_state_reason": "boot",
+      "mode": "replay",
+      "publish_gagal_count": 1,
+      "reconnect_count": 1,
+      "rssi_dbm": -50,
+      "slot_aktif": "B",
+      "tenant": "kel08"
+    }
+  ]
+}
+
+=== ANALISIS SELISIH COUNTER AZURE /api/health (REKONSILIASI JUJUR) ===
+- Pada 17:59:47Z (pasca-sesi), laju penerimaan Azure 5C terukur langsung = 1,1 msg/s (accepted 979 -> 990 dalam 10 dtk, pending_messages=0, rejected=0).
+- Penghitung /api/health backend 5C bersifat in-memory (terbukti turun dari 13.995 pada 2026-12-20T17:11:34Z menjadi 226 pada 2026-12-20T17:28:50Z).
+- Nilai akhir accepted=946 (delta +720) sementara ESP32 mengirim 1.717 pesan unik (msg_seq 284..2000, missing_from_listener=0, rejected=0, publish_gagal=0 baru, reconnect=0 baru) menandakan restart replika/penghitung in-memory Azure Container Apps ~1 kali selama jendela 30,17 menit.
+- Untuk pencocokan 1:1 baris permanen di Azure Cosmos DB terhadap msg_seq 284..2000 diperlukan ekspor kueri basis data dari Kelas 5C Kelompok 9.

@@ -1,0 +1,101 @@
+# Bukti Pengujian Ketahanan & Pemulihan I6 (ESP32-S3 COM4 + EMQX Cloud + Azure 5C)
+# Waktu uji: 2026-12-20T17:23:31.613Z
+# Perangkat: g08-b01, fw=0.2.0, slot=B
+
+=== SKENARIO 1: RESET PERANGKAT KERAS PAKSA (RTS PULSE / POWER-CYCLE SETARA) ===
+- Waktu reset dipicu       : 2026-12-20T17:23:31.613Z
+- boot_id sebelum -> sesudah: 95652b3b -> 0b8764c9
+- LWT offline/will terbit  : True (2026-12-20T17:23:36.068Z)
+- Waktu pulih ke online    : 4.51 detik
+- Waktu ke telemetri #1    : 4.75 detik
+- Jeda antar telemetri     : 5.34 detik (~4 pesan 1Hz tertunda/hilang selama reboot)
+- Azure accepted delta     : 14669 -> 14688 (+19)
+
+--- Log Event MQTT Skenario 1 ---
+[2026-12-20T17:23:26.538Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-95652b3b-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":5067,"fw_version":"0.2.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"B"}
+[2026-12-20T17:23:36.068Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-95652b3b-state-000001","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":4990,"fw_version":"0.2.0","mode":"replay","synthetic":false,"status":"offline","alasan":"will","slot_aktif":"B"}
+[2026-12-20T17:23:36.125Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-0b8764c9-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":3531,"fw_version":"0.2.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"B"}
+
+--- Ringkasan Serial Skenario 1 ---
+[2026-12-20T17:23:32.209Z] ESP-ROM:esp32s3-20210327
+[2026-12-20T17:23:32.209Z] Build:Mar 27 2021
+[2026-12-20T17:23:32.214Z] rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[2026-12-20T17:23:32.216Z] SPIWP:0xee
+[2026-12-20T17:23:32.216Z] mode:DIO, clock div:2
+[2026-12-20T17:23:32.220Z] load:0x3fce2820,len:0x158c
+[2026-12-20T17:23:32.220Z] load:0x403c8700,len:0xd24
+[2026-12-20T17:23:32.220Z] load:0x403cb700,len:0x2f34
+[2026-12-20T17:23:32.222Z] entry 0x403c8924
+[2026-12-20T17:23:32.239Z] I (29) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+[2026-12-20T17:23:32.239Z] I (30) boot: compile time Nov 26 2025 12:27:56
+[2026-12-20T17:23:32.244Z] I (30) boot: Multicore bootloader
+[2026-12-20T17:23:32.244Z] I (31) boot: chip revision: v0.2
+[2026-12-20T17:23:32.249Z] I (34) boot: efuse block revision: v1.3
+[2026-12-20T17:23:32.251Z] I (38) boot.esp32s3: Boot SPI Speed : 40MHz
+[2026-12-20T17:23:32.251Z] I (42) boot.esp32s3: SPI Mode       : DIO
+[2026-12-20T17:23:32.260Z] I (45) boot.esp32s3: SPI Flash Size : 16MB
+[2026-12-20T17:23:32.264Z] I (49) boot: Enabling RNG early entropy source...
+[2026-12-20T17:23:32.264Z] I (54) boot: Partition Table:
+[2026-12-20T17:23:32.270Z] I (56) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-20T17:23:32.278Z] I (63) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-20T17:23:32.287Z] I (69) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+[2026-12-20T17:23:32.294Z] I (76) boot:  2 phy_init         RF data          01 01 00011000 00001000
+[2026-12-20T17:23:32.299Z] I (82) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+[2026-12-20T17:23:32.299Z] I (89) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+[2026-12-20T17:23:32.317Z] I (95) boot:  5 storage          Unknown data     01 82 00620000 00200000
+[2026-12-20T17:23:32.317Z] I (102) boot: End of partition table
+[2026-12-20T17:23:32.321Z] I (105) esp_image: segment 0: paddr=00320020 vaddr=3c000020 size=26708h (157448) map
+[2026-12-20T17:23:32.356Z] I (151) esp_image: segment 1: paddr=00346730 vaddr=3fc92738 size=0359ch ( 13724) load
+[2026-12-20T17:23:32.366Z] I (155) esp_image: segment 2: paddr=00349cd4 vaddr=40378000 size=06344h ( 25412) load
+[2026-12-20T17:23:32.369Z] I (163) esp_image: segment 3: paddr=00350020 vaddr=42030020 size=a03b4h (656308) map
+[2026-12-20T17:23:32.527Z] I (324) esp_image: segment 4: paddr=003f03dc vaddr=4037e344 size=043f4h ( 17396) load
+[2026-12-20T17:23:32.537Z] I (334) boot: Loaded app from partition at offset 0x320000
+[2026-12-20T17:23:32.543Z] I (334) boot: Disabling RNG early entropy source...
+[2026-12-20T17:23:33.564Z] [BOOT] fw=0.2.0 code=2 device=g08-b01 slot=B boot_id=0b8764c9 reset=power_on pending_verify=false heap_free=90112 wdt_ms=60000
+[2026-12-20T17:23:33.592Z] [NET] Menunggu IP DHCP...
+[2026-12-20T17:23:33.599Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-20T17:23:34.897Z] [WIFI] Tersambung (RSSI=-51 dBm)! Memantau sambungan & RSSI aktual...
+[2026-12-20T17:23:35.300Z] [NET] IPv4 diperoleh: 172.20.10.13/28
+[2026-12-20T17:23:35.307Z] [DNS] Menyelesaikan domain 'o0f86d1e.ala.asia-southeast1.emqxsl.com' ...
+[2026-12-20T17:23:35.384Z] [MQTT] Menyambung TLS 1.3 ke o0f86d1e.ala.asia-southeast1.emqxsl.com (13.251.19.66:8883) ...
+[2026-12-20T17:23:36.021Z] [TLS] Handshake TLS 1.3 + SNI 'o0f86d1e.ala.asia-southeast1.emqxsl.com' (CA DigiCert Root terverifikasi) berhasil!
+[2026-12-20T17:23:36.088Z] [MQTT] CONNACK OK (slot=B, fw=0.2.0, boot_id=0b8764c9, reset=power_on)!
+[2026-12-20T17:23:36.309Z] [MQTT] Subscribe ota/offer & ota/chunk OK! Memulai telemetri mode replay...
+
+=== SKENARIO 2: CABUT DAYA USB (HISTORIS TERVERIFIKASI LWT) ===
+- Terverifikasi nyata pada 2026-12-17T14:41:55Z & 2026-12-20T16:50:30Z: dashboard Azure 5C menampilkan connection_state='offline_lost' (last_state_reason='will') saat daya/koneksi terputus tanpa DISCONNECT bersih.
+
+=== SKENARIO 3: PUTUS-SAMBUNG WI-FI ('BlackBerry') VIA SERIAL COM4 ===
+- Gangguan terdeteksi       : 2026-12-20T17:27:20.586Z
+- Wi-Fi tersambung kembali  : 2026-12-20T17:27:32.270Z
+- MQTT/TLS pulih penuh      : 2026-12-20T17:27:36.338Z
+- Total jeda gangguan->Wi-Fi: 11.68 detik
+- Total jeda gangguan->MQTT : 15.75 detik
+- Azure /api/health pasca   : {"broker":"emqx-cloud","container":"telemetry","counters":{"accepted":157,"duplicates":1,"received":158,"rejected":0},"database":"enose_db","database_connected":true,"mqtt_connected":true,"mqtt_subscribed":true,"pending_messages":0,"status":"ok","storage":"azure-cosmosdb"}
+--- Log Serial Skenario 3 ---
+[2026-12-20T17:27:14.018Z] [WIFI] Sambungan terputus, mencoba ulang dalam 5 detik...
+[2026-12-20T17:27:19.009Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-20T17:27:20.586Z] [WIFI] Gagal tersambung: Failed(DisconnectedInfo { ssid: "BlackBerry", bssid: [0, 0, 0, 0, 0, 0], reason: NoAccessPointFound, rssi: -128 }), coba lagi 5 detik...
+[2026-12-20T17:27:25.580Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-20T17:27:27.156Z] [WIFI] Gagal tersambung: Failed(DisconnectedInfo { ssid: "BlackBerry", bssid: [0, 0, 0, 0, 0, 0], reason: NoAccessPointFound, rssi: -128 }), coba lagi 5 detik...
+[2026-12-20T17:27:32.154Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-20T17:27:32.270Z] [WIFI] Tersambung (RSSI=-29 dBm)! Memantau sambungan & RSSI aktual...
+[2026-12-20T17:27:32.273Z] [MQTT] Kirim/PUBACK gagal, menyambung ulang...
+[2026-12-20T17:27:35.269Z] [DNS] Menyelesaikan domain 'o0f86d1e.ala.asia-southeast1.emqxsl.com' ...
+[2026-12-20T17:27:35.332Z] [MQTT] Menyambung TLS 1.3 ke o0f86d1e.ala.asia-southeast1.emqxsl.com (13.215.235.56:8883) ...
+[2026-12-20T17:27:35.980Z] [TLS] Handshake TLS 1.3 + SNI 'o0f86d1e.ala.asia-southeast1.emqxsl.com' (CA DigiCert Root terverifikasi) berhasil!
+[2026-12-20T17:27:36.063Z] [MQTT] CONNACK OK (slot=B, fw=0.2.0, boot_id=0b8764c9, reset=power_on)!
+[2026-12-20T17:27:36.338Z] [MQTT] Subscribe ota/offer & ota/chunk OK! Memulai telemetri mode replay...
+
+=== RINGKASAN KOREKSI TIMING I6 (DARI [WIFI] Sambungan terputus) & SKENARIO BROKER ===
+- Skenario 1 (Reset perangkat keras paksa via RTS COM4): boot_id 95652b3b -> 0b8764c9, LWT offline/will terbit nyata, pulih online 4,51 dtk, telemetri #1 dalam 4,75 dtk, jeda telemetri 5,34 dtk (~4 pesan 1 Hz hilang/tertunda saat reboot).
+- Skenario 2 (Cabut daya USB historis): LWT offline_lost / last_state_reason='will' terverifikasi di Azure 5C (2026-12-17T14:41:55Z & 2026-12-20T16:50:30Z).
+- Skenario 3 (Putus-sambung Wi-Fi 'BlackBerry'):
+  * [WIFI] Sambungan terputus   : 2026-12-20T17:27:14.018Z
+  * [WIFI] Tersambung (-29 dBm) : 2026-12-20T17:27:32.270Z (+18,25 dtk termasuk jeda hotspot dimatikan pengguna)
+  * [MQTT] Subscribe OK         : 2026-12-20T17:27:36.338Z (+4,07 dtk sejak Wi-Fi kembali; total +22,32 dtk dari putus awal)
+  * boot_id tetap 0b8764c9 (tanpa reboot); TLS 1.3 CA DigiCert Root terverifikasi ulang otomatis.
+- Skenario Broker Dihentikan (keterbatasan SaaS): broker menggunakan EMQX Cloud Serverless terkelola (layanan bersama) sehingga Kelas 5A tidak memiliki akses admin untuk mematikan/menyalakan proses broker secara langsung.

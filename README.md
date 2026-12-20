@@ -90,14 +90,17 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
   - `hasil/uji_fisik_ota_T-OTA-04_rollback.log`: **`T-OTA-04` / `I4` *rollback* fisik nyata** (`0.2.0` Slot `B` → `0.3.0-failtest` Slot `A` → `SELF_TEST` gagal `inferensi_ok=false` → `ROLLED_BACK` → *bootloader* ESP-IDF otomatis kembali ke `0.2.0` Slot `B` & telemetri pulih).
   - `hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log`: `T-OTA-06` (`FAILED: versi_turun`) & `T-OTA-03` (unduhan terputus aman & pulih ke `IDLE`).
   - `hasil/uji_fisik_ota_T-OTA-05_watchdog.log`: **`T-OTA-05` *hardware watchdog* `TIMG1` MWDT hang & rollback** (`0.2.0` Slot `B` → `0.4.0-wdthang` Slot `A` → `TG1WDT_SYS_RST` 22 dtk → penjaga awal boot `[OTA-WDT]` → kembali otomatis ke `0.2.0` Slot `B`, terkonfirmasi `online` di Azure `/api/devices`).
+  - `hasil/uji_fisik_ketahanan_I6.log`: **`I6` uji ketahanan nyata** (reset paksa `4,51 dtk` online / `4,75 dtk` inf / `5,34 dtk` jeda + LWT `offline/will`; putus Wi-Fi `BlackBerry` `18,25 dtk` + `4,07 dtk` TLS/MQTT = `22,32 dtk`, `boot_id` tetap).
+  - `hasil/uji_fisik_kontinu_I2_30mnt.log` & `hasil/ringkasan_I2_30mnt.json`: **`I2` sesi kontinu `30,17 menit`** (`1.717/1.717` pesan unik `seq 284..2000`, `0` hilang, `0` reconnect baru, `heap` konstan `42.384 B`, payload maks `542 B`, `RSSI -67..-30 dBm`).
 - **Integrasi bersama Kelas 5C Kelompok 9** (`kontrak/berita_acara_integrasi_08.md`, `hasil/matriks_integrasi_I1_I6.csv`):
   - **PASS:** `I1` (kontrak & 5/5 Surat Mati `T-ING-01..05` + dedup `T-MQTT-04`), `I3` (OTA `CONFIRMED` `0.1.0 → 0.2.0`), `I4` (*rollback* fisik `ROLLED_BACK` `0.2.0 → 0.3.0-failtest → 0.2.0`).
-  - **PARTIAL:** `I2` (`10.400` diterima / `10.392` sah tercatat di Azure, belum ada log terpasangan counter 5A sesi kontinu `>= 30 mnt`), `I6` (LWT & `boot_id` unik terverifikasi, belum ada log berstempel waktu 3-gangguan).
+  - **PARTIAL:** `I2` (sisi 5A selesai penuh `30,17 mnt`, menunggu ekspor baris permanen Cosmos DB 5C untuk `seq 284..2000`), `I6` (reset paksa, LWT, & putus Wi-Fi terukur lengkap; skenario matikan broker terbatas SaaS EMQX Cloud).
   - **BLOCKED (Dependency 5C):** `I5` (PDF otomatis dari Cosmos DB 5C belum diterima).
 - **Mode `live` (`A8` / `T-LIV-01`):** **N/A — TIDAK DIJALANKAN** (ruang lingkup `replay-only`, tanpa sensor gas & ADC eksternal).
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Rekaman sesi kontinu terpasangan `>= 30 menit` (`I2`) dan uji pemulihan 3 gangguan berstempel waktu formal (`I6`).
+- Ekspor jumlah baris permanen Azure Cosmos DB oleh Kelas 5C untuk sesi `I2` (`msg_seq 284..2000`, `1.717` pesan unik 5A).
+- Skenario matikan/hidupkan broker pada `I6` (tidak dapat dijalankan 5A karena EMQX Cloud Serverless adalah layanan SaaS terkelola bersama).
 - Pencocokan laporan PDF otomatis periode I2–I4 dari Kelas 5C Kelompok 9 (`I5`).
 
 ## 7. Pernyataan Kredensial

@@ -1,0 +1,73 @@
+{
+  "session_start_utc": "2026-12-20T17:28:50Z",
+  "session_end_utc": "2026-12-20T17:59:00Z",
+  "duration_seconds": 1810.34,
+  "duration_minutes": 30.17,
+  "device_id": "g08-b01",
+  "fw_version": "0.2.0",
+  "slot_aktif": "B",
+  "emqx_listener_counts": {
+    "inference_unique": 1662,
+    "health_unique": 55,
+    "state_online_unique": 0,
+    "other_unique": 0,
+    "total_unique": 1717,
+    "max_payload_bytes": 542,
+    "listener_disconnects": 1
+  },
+  "esp32_seq_by_boot": {
+    "0b8764c9": {
+      "min_seq": 284,
+      "max_seq": 2000,
+      "unique_observed": 1717,
+      "span_expected": 1717,
+      "missing_from_listener": 0
+    }
+  },
+  "azure_5c_health_start": {
+    "accepted": 226,
+    "duplicates": 1,
+    "received": 227,
+    "rejected": 0
+  },
+  "azure_5c_health_end": {
+    "accepted": 946,
+    "duplicates": 1,
+    "received": 947,
+    "rejected": 0
+  },
+  "azure_5c_delta": {
+    "received_delta": 720,
+    "accepted_delta": 720,
+    "rejected_delta": 0,
+    "duplicates_delta": 0
+  },
+  "diff_azure_accepted_minus_5a_listener": -997,
+  "label_distribution": {
+    "etanol": 529,
+    "asetaldehida": 149,
+    "aseton": 372,
+    "toluena": 136,
+    "etilena": 396,
+    "amonia": 80
+  },
+  "rssi_dbm": {
+    "min": -67,
+    "max": -30,
+    "mean": -53.73
+  },
+  "heap_free_bytes": {
+    "min": 42384,
+    "max": 42384
+  },
+  "latency_us": {
+    "min": 231,
+    "max": 421,
+    "mean": 267.58
+  },
+  "esp32_reconnect_count_range": [
+    1,
+    1
+  ],
+  "esp32_publish_gagal_count_max": 1
+}
