@@ -127,3 +127,4 @@ Mengacu pada Flash **16 MB** ESP32-S3:
 |---|---|---|---|
 | 1.0-draf | 2026-12-11 | 5A (Kel 8) | Draf awal kontrak manifes & protokol OTA v1.0. |
 | 1.0 | 2026-12-17 | 5A (Kel 8) & 5C (Kel 9) | Pengesahan final dan verifikasi OTA ujung ke ujung (`0.1.0 -> 0.2.0`, slot `A -> B`, `T-OTA-02`, `T-OTA-06`). |
+| 1.0 (verifikasi lanjut) | 2026-12-20 | 5A (Kel 8) | Penutupan seluruh `7/7` skenario OTA fisik di ESP32-S3 (`T-OTA-01..07`), termasuk `T-OTA-04` (`self_test_gagal`) dan `T-OTA-05` (`TG1WDT_SYS_RST` + penjaga awal boot `[OTA-WDT]`). |

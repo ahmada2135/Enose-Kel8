@@ -13,3 +13,6 @@ scikit-learn==1.10.0
 scipy==1.18.1
 threadpoolctl==3.8.0
 TeX: MiKTeX 25.12 (MiKTeX-pdfTeX 4.23, BibTeX 0.99e)
+Bootloader: ESP-IDF v5.5.1-838-gd66ebb86d2e (bawaan espflash 4.5.0)
+Broker MQTT (5C): EMQX Cloud Serverless (TLS 1.3, port 8883)
+Basis Data (5C): Azure Cosmos DB (NoSQL API, database enose_db, container telemetry)

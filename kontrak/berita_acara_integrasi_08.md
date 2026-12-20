@@ -1,7 +1,7 @@
 # Berita Acara Integrasi Sistem IoT — Kelas 5A Kelompok 8 & Kelas 5C Kelompok 9
 
 - **Mata Kuliah:** Teknologi IoT (Semester Ganjil 2026/2027, Teknik Instrumentasi ITS)
-- **Periode Pengujian Integrasi Tercatat:** `2026-12-15` s.d. `2026-12-17`
+- **Periode Pengujian Integrasi Tercatat:** `2026-12-15` s.d. `2026-12-20`
 - **Kontrak Acuan:** `kontrak/kontrak_mqtt_v1.0.md` dan `kontrak/kontrak_ota_v1.0.md` (Versi `1.0`)
 - **Rujukan Definisi I1–I6:** Gambar 13.1 & Tabel C.3 Panduan Penugasan Teknologi IoT 5A & 5C
 - **Commit Bukti Integrasi:** Historis `e8d85cc7f93220c98ec91d96545a162f94e99bb5` & **Verifikasi Fisik Pasca-Audit P0/P1** pada ESP32-S3 (`COM4`) tanggal `2026-12-17T14:15Z–14:31Z` (TLS 1.3 CA terverifikasi, RSSI & `reset_reason` aktual, `T-OTA-01/03/04/06/07`, `I3` & `I4` *rollback* nyata).
@@ -31,7 +31,7 @@
 | Broker MQTT | EMQX Cloud Serverless (`o0f86d1e.ala.asia-southeast1.emqxsl.com:8883`, TLS 1.3 + SNI + autentikasi) |
 | Platform Cloud (5C) | Backend Rust + Dashboard di Azure Container Apps (`https://enose-5c-backend.greenflower-243f4336.indonesiacentral.azurecontainerapps.io/`) + Azure Cosmos DB (`enose_db` / `telemetry`) |
 | Hash Firmware Saat Uji I3/I4 (Historis `e8d85cc`) | `v0.2.0` OTA `.bin` (`751.376 B`, `367` potongan, SHA-256: `2577c8755bc43b6f909fd7f6c057bd17a13f6680ce370abbb2cfd84f0ceb0cdf` dan revisi `751.280 B`, SHA-256: `71afd69edda958926975179353f0279e341caa6e1dda911d874f35626066f144`) |
-| Hash Firmware Produksi Pasca-Audit P0 (Terverifikasi Fisik) | ELF `0.1.0` SHA-256: `33e310c567cdac61f43e25c81989c524f95825eaca27a8268905de8aac93ed7e`; App `.bin` `0.1.0` (`870.384 B`, SHA-256 `598a21a3...a126bc`), `0.2.0` (`870.400 B`, SHA-256 `1c336c4e...467d7481`), `0.3.0-failtest` (`867.632 B`, SHA-256 `14c79edf...e50cd748`); fitur `tls-verify` aktif (`DigiCert Global Root CA`), `uji-m5m6` destruktif dinonaktifkan |
+| Hash Firmware Produksi Final Pasca-Audit (Terverifikasi Fisik) | ELF `0.1.0` SHA-256: `e7f6857e82a398cf595a342acc1d102057d0b5a0886e6ec9ddf2e87e573598a9` (`870.800 B`, `27,68%` slot 3 MiB, penjaga `[OTA-WDT]` aktif); App `.bin` `0.1.0` (`4e9b89d3...e56f5`), `0.2.0` (`870.400 B`, `1c336c4e...7481`), `0.3.0-failtest` (`867.632 B`, `14c79edf...d748`), `0.4.0-wdthang` (`871.088 B`, `635bd787...8834`); fitur `tls-verify` aktif (`DigiCert Global Root CA`), `uji-m5m6` destruktif dinonaktifkan |
 
 ---
 
@@ -72,7 +72,7 @@ Agar tidak mencampuradukkan pemetaan I1–I6, dua pengujian OTA ujung ke ujung y
 
 ## 6. Status Pengesahan
 
-*Dokumen ini direkonsiliasi secara jujur terhadap bukti pengujian aktual hingga `2026-12-17`. Kolom tanda tangan/pengesahan akhir diisi bersama perwakilan kedua kelompok setelah seluruh butir terbuka di atas ditinjau bersama.*
+*Dokumen ini direkonsiliasi secara jujur terhadap bukti pengujian aktual hingga `2026-12-20`. Kolom tanda tangan/pengesahan akhir diisi bersama perwakilan kedua kelompok setelah seluruh butir terbuka di atas ditinjau bersama.*
 
 | Perwakilan Kelas 5A (Kelompok 8) | Perwakilan Kelas 5C (Kelompok 9) |
 |---|---|

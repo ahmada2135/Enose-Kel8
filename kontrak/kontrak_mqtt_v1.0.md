@@ -45,7 +45,7 @@ iot5/{tenant}/{device_id}/{kategori}/{subtopik}
 |---|---|---|
 | `schema_version` | `string` | `"1.0"`. Penerima menolak versi tak dikenal ke surat mati. |
 | `device_id` | `string` | Harus sama persis dengan `{device_id}` pada topik. |
-| `msg_id` | `string` | Unik per perangkat, format `{device_id}-{kategori}-{seq:09d}`. Kunci deduplikasi QoS 1. |
+| `msg_id` | `string` | Unik per perangkat, format implementasi `{device_id}-{boot_id:08x}-{kategori}-{seq:06d}` (mis. `g08-b01-0b8764c9-inf-000284`) agar tetap unik lintas reboot; kompatibel sebagai kunci deduplikasi QoS 1. |
 | `ts` | `string` | Penanda waktu UTC ISO 8601 dengan `Z`, mis. `"2026-12-11T08:30:00Z"`. |
 | `ts_sync` | `boolean` | `false` bila jam perangkat belum tersinkronisasi (SNTP). Platform memakai waktu terima saat `false`. |
 | `uptime_ms` | `integer` | Lama perangkat hidup dalam milidetik (`>= 0`). |
@@ -139,4 +139,6 @@ Medan tambahan wajib:
 
 | Versi | Tanggal | Disetujui oleh | Perubahan |
 |---|---|---|---|
-| 1.0-draf | 2026-12-11 | 5A (Kel 8) / [menunggu 5C] | Draf awal kontrak MQTT v1.0 untuk P2 (Dataset D2, mode `replay`). |
+| 1.0-draf | 2026-12-11 | 5A (Kel 8) | Draf awal kontrak MQTT v1.0 untuk P2 (Dataset D2, mode `replay`). |
+| 1.0 | 2026-12-17 | 5A (Kel 8) & 5C (Kel 9) | Pengesahan kontrak & verifikasi integrasi ujung ke ujung (`I1`, `T-ING-01..05`, `T-MQTT-04`, LWT, TLS 1.3 + CA `DigiCert Global Root CA`, format `msg_id` menyertakan `boot_id` 8-hex lintas reboot). |
+| 1.0 (verifikasi lanjut) | 2026-12-20 | 5A (Kel 8) | Rekaman sesi kontinu `I2` (`30,17 mnt`, `1.717/1.717` pesan unik, `0` hilang) dan uji ketahanan `I6` (reset paksa, LWT, putus Wi-Fi). |

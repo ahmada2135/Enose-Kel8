@@ -69,7 +69,9 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **Datasheet:** *ESP32-S3 Series Datasheet*, Version 2.2 (Espressif Systems, `https://www.espressif.com/documentation/esp32-s3_datasheet_en.pdf`) — CPU Xtensa LX7 240 MHz, SRAM internal 512 KB.
 - **Rust (`+esp`):** `rustc 1.97.0-nightly (8ea53bcd7 2026-07-08) (1.97.0.0)`
 - **Crate Firmware Utama:** `esp-hal 1.2.3`, `esp-radio 1.0.0-beta.1`, `esp-rtos 0.4.0`, `esp-alloc 0.11.0`, `embassy-executor 0.10.0`, `embassy-net 0.9.1`, `embedded-tls 0.19.0` (`rustpki`, `rsa`, `alloc`), `esp-storage 0.10.0`, `esp-bootloader-esp-idf 0.6.0`, `sha2 0.10.9`, `libm 0.2.16` (lengkap di `firmware/Cargo.lock`).
-- **espflash:** `4.5.0` | **Python:** `3.12.10` (`requirements.txt`) | **gnuplot:** `6.0 patchlevel 4` | **MiKTeX:** `25.12`.
+- **espflash:** `4.5.0` | **Bootloader ESP-IDF:** `ESP-IDF v5.5.1-838-gd66ebb86d2e` (bawaan `espflash 4.5.0`)
+- **Broker MQTT (5C):** `EMQX Cloud Serverless` (`TLS 1.3`, port `8883`) | **Basis Data (5C):** `Azure Cosmos DB` (NoSQL API, container `telemetry`)
+- **Python:** `3.12.10` (`requirements.txt`) | **gnuplot:** `6.0 patchlevel 4` | **MiKTeX:** `25.12`.
 
 ## 4. Peta Berkas Keluaran ke Angka di Laporan
 | Tabel / Gambar / Matriks | Berkas Sumber Data | Skrip Pembangkit |

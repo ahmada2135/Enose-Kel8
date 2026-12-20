@@ -6,7 +6,7 @@ description = "Firmware Embedded Rust (Jalur A: no_std + esp-hal) untuk Tugas Te
 
 [features]
 default = ["tls-verify"]
-# Verifikasi rantai sertifikat X.509 CA (DigiCert Global Root G2) + SAN/CN + tanda tangan TLS 1.3
+# Verifikasi rantai sertifikat X.509 CA (DigiCert Global Root CA) + SAN/CN + tanda tangan TLS 1.3
 tls-verify = ["embedded-tls/rustpki", "embedded-tls/rsa", "embedded-tls/alloc"]
 # Mode uji M4 eksplisit (100 vektor acuan + 1000 pengulangan latensi) — TIDAK aktif pada build produksi
 uji-m4 = []
