@@ -262,6 +262,22 @@ async fn main(spawner: Spawner) {
     let slot_aktif = ota::KlienOta::slot_aktif_kode(&mut flash);
     let pending_verify = ota::KlienOta::cek_pending_verify_flash(&mut flash);
 
+    // Penjaga rollback pasca-watchdog pada tahap awal boot:
+    // Bootloader bawaan espflash (ESP-IDF v5.5.1) tidak mengaktifkan CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE.
+    // Bila chip baru saja di-reset oleh watchdog hardware saat citra masih PendingVerify,
+    // tandai otadata = Invalid lalu reset agar bootloader segera kembali ke slot valid sebelumnya.
+    if pending_verify && reset_str == "watchdog" {
+        println!(
+            "[OTA-WDT] Terdeteksi reset watchdog saat PendingVerify (slot={}, fw={}, reset={}) -> menandai otadata Invalid & rollback ke slot lama!",
+            slot_aktif,
+            telemetri::FW_VERSION,
+            reset_str
+        );
+        let _ = ota::KlienOta::tandai_rollback_flash(&mut flash);
+        Timer::after(Duration::from_millis(200)).await;
+        esp_hal::system::software_reset();
+    }
+
     // Aktifkan hardware watchdog (MWDT TIMG1):
     // - Saat PendingVerify: tenggat sesuai timeout_self_test_s (bawaan 30 dtk) -> rollback otomatis jika macet
     // - Saat operasi normal: tenggat 60 dtk (diberi makan berkala di lingkar telemetri/OTA)

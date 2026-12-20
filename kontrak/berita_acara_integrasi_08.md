@@ -55,6 +55,7 @@ Agar tidak mencampuradukkan pemetaan I1–I6, dua pengujian OTA ujung ke ujung y
 2. **T-OTA-06 (Penolakan Downgrade — `END_TO_END_BROKER`):** Diuji ulang fisik pada `0.2.0` Slot `B` (`ota-e2e-t06-downgrade`, 2026-12-17 14:30 UTC, menawarkan `0.1.0` `code = 1` dengan `allow_downgrade = false`) → ditolak langsung `OFFERED → FAILED (versi_turun) → IDLE` (`hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log`, melengkapi bukti historis `ota-e2111e1b`).
 3. **T-OTA-03 (Unduhan Terputus — `END_TO_END_BROKER`):** Diuji fisik pada `0.2.0` Slot `B` (`ota-e2e-t03-timeout`, 2026-12-17 14:30–14:31 UTC, aliran dihentikan setelah potongan `0/4`) → perangkat membatalkan unduhan dengan aman tanpa merusak slot aktif `0.2.0` Slot `B`, pulih ke `IDLE`, dan melanjutkan telemetri nyata di EMQX & Azure (`hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log`).
 4. **T-OTA-07 (Potongan Ganda & Tak Berurutan — `END_TO_END_BROKER`):** Diuji fisik dalam kampanye `ota-e2e-v020-prod2` dengan mengirim duplikat `seq=0` (2x) dan urutan terbalik (`seq=2` sebelum `seq=1`) lewat EMQX Cloud → seluruhnya di-ACK idempoten, SHA-256 `870.400 B` di SPI Flash cocok 100%, dan boot `0.2.0` lulus `CONFIRMED` (`hasil/uji_fisik_ota_T-OTA-01.log`).
+5. **T-OTA-05 (Hardware Watchdog `TIMG1` MWDT Hang & Rollback — `END_TO_END_BROKER`):** Diuji fisik pada `2026-12-20 17:03–17:08 UTC` (`ota-e2e-v040-wdthang2`, `426/426` potongan `871.088 B`, citra `0.4.0-wdthang` dengan `--features uji-watchdog-hang`, `wdt_ms=20000`) → macet saat `PendingVerify` → reset hardware `rst:0x8 (TG1WDT_SYS_RST)` setelah 22 detik → penjaga awal boot `[OTA-WDT]` (`if pending_verify && reset == "watchdog"`) menandai `otadata = Invalid` & reset → bootloader kembali otomatis ke `0.2.0` Slot `B` (`0x320000`), pulih, dan terkonfirmasi `online` di Azure `/api/devices` (`hasil/uji_fisik_ota_T-OTA-05_watchdog.log`).
 
 ---
 
@@ -63,7 +64,6 @@ Agar tidak mencampuradukkan pemetaan I1–I6, dua pengujian OTA ujung ke ujung y
 | Butir Terbuka | Penanggung Jawab | Tindakan Lanjutan |
 |---|---|---|
 | Rekaman log terpasangan `>= 30 menit` (5A counter vs 5C DB) untuk menutup **I2** | 5A Kel 8 & 5C Kel 9 | Jalankan ESP32-S3 selama 30 menit nonstop, catat counter `msg_seq`/PUBACK 5A dan bandingkan terhadap ekspor DB 5C. |
-| Uji citra *hang* khusus (`T-OTA-05`) untuk melengkapi *rollback* *watchdog* | 5A Kel 8 | *Rollback* fisik bootloader sudah terbukti pada **I4 / T-OTA-04**; bila diperlukan uji terpisah untuk `T-OTA-05`, buat citra uji tanpa `wdt.feed()`. |
 | Laporan PDF otomatis + `stat.json` periode I2–I4 untuk menutup **I5** | Kelas 5C Kel 9 | Minta 5C menjalankan rantai `laporan_otomatis/` atas data Cosmos DB nyata (`synthetic = false`) lalu cocokkan angka bersama 5A. |
 | Pengukuran waktu pulih & pesan hilang 3-gangguan untuk menutup **I6** | 5A Kel 8 & 5C Kel 9 | Lakukan putus Wi-Fi, gangguan broker, dan cabut daya paksa secara berurutan dengan pencatatan timestamp pemulihan. |
 | Mode `live` (A8 / T-LIV-01) | Ruang lingkup `replay-only` | Tidak dijalankan karena penugasan tidak menggunakan sensor gas & ADC eksternal; tidak diklaim sebagai lulus. |

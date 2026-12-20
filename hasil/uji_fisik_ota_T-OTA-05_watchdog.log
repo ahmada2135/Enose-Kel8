@@ -1,0 +1,217 @@
+# Bukti Pengujian Fisik OTA T-OTA-05 (Hardware Watchdog MWDT TIMG1 Hang & Rollback Bootloader)
+# Waktu selesai: 2026-12-20T17:10:01Z
+# Campaign ID: ota-e2e-v040-wdthang2
+# Target Firmware: 0.4.0 (code=4, 871088 B, 426 chunks, --features uji-watchdog-hang)
+# Target SHA-256: 635bd7878357c677117b03984740e4e75d47ea9906deb1a6ebd05b1737b98834
+# timeout_self_test_s: 20
+# ROLLED_BACK tercapai: False | alasan boot_gagal_watchdog: False | IDLE pasca-uji: False | Post-inf: 0 | Post-health: 0
+# Total ota/ack tercatat: 426 (unik: 426/426)
+
+=== 1. RANTAI STATUS OTA & MQTT EMQX CLOUD ===
+[2026-12-20T17:03:46Z] iot5/kel08/g08-b01/state/online
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-state-000002","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":128589,"fw_version":"0.2.0","mode":"replay","synthetic":false,"status":"online","alasan":"boot","slot_aktif":"B"}
+
+[2026-12-20T17:03:50Z] iot5/kel08/g08-b01/ota/offer
+{"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "srv-ota-e2e-v040-wdthang2-offer", "ts": "2026-12-20T17:03:50Z", "ts_sync": true, "campaign_id": "ota-e2e-v040-wdthang2", "fw_version": "0.4.0", "fw_version_code": 4, "fw_sha256": "635bd7878357c677117b03984740e4e75d47ea9906deb1a6ebd05b1737b98834", "fw_size_byte": 871088, "chunk_size_byte": 2048, "chunk_count": 426, "chunk_encoding": "base64", "min_fw_version_code": 1, "allow_downgrade": false, "timeout_unduh_s": 240, "timeout_self_test_s": 20}
+
+[2026-12-20T17:03:51Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000126","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":257751,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"OFFERED","state_sebelumnya":"IDLE","alasan":null,"chunk_diterima":0,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:03:51Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000127","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":257820,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":0,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:04:05Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000157","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":271689,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":30,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:04:21Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000188","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":287388,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":60,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:04:36Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000219","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":302771,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":90,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:04:51Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000250","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":317802,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":120,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:05:07Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000281","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":333427,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":150,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:05:22Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000312","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":348516,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":180,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:05:37Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000343","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":363873,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":210,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:05:52Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000374","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":378413,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":240,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:06:09Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000405","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":395498,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":270,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:06:26Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000436","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":412383,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":300,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:06:41Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000467","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":427748,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":330,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:06:59Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000498","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":445630,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":360,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:07:16Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000529","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":462353,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":390,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:07:32Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000560","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":479101,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"DOWNLOADING","state_sebelumnya":"OFFERED","alasan":null,"chunk_diterima":420,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:07:36Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000568","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":482464,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"VERIFYING","state_sebelumnya":"DOWNLOADING","alasan":null,"chunk_diterima":426,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:07:37Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000569","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":483053,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"READY_TO_BOOT","state_sebelumnya":"VERIFYING","alasan":null,"chunk_diterima":426,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+[2026-12-20T17:07:37Z] iot5/kel08/g08-b01/ota/status
+{"schema_version":"1.0","device_id":"g08-b01","msg_id":"g08-b01-600b413e-ota-000570","ts":"1970-01-01T00:00:00Z","ts_sync":false,"uptime_ms":483231,"fw_version":"0.2.0","mode":"replay","synthetic":false,"campaign_id":"ota-e2e-v040-wdthang2","state":"REBOOTING","state_sebelumnya":"READY_TO_BOOT","alasan":null,"chunk_diterima":426,"chunk_total":426,"fw_version_berjalan":"0.2.0","fw_version_sasaran":"0.4.0","slot_aktif":"B","slot_sasaran":"A"}
+
+=== 2. SAMPEL ota/ack (awal & akhir) ===
+[2026-12-20T17:03:52Z] seq=0 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-600b413e-ack-000128", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 258134, "fw_version": "0.2.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v040-wdthang2", "seq": 0, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-20T17:03:52Z] seq=1 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-600b413e-ack-000129", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 258833, "fw_version": "0.2.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v040-wdthang2", "seq": 1, "diterima": true, "chunk_hash_cocok": true}
+[2026-12-20T17:07:36Z] seq=425 => {"schema_version": "1.0", "device_id": "g08-b01", "msg_id": "g08-b01-600b413e-ack-000567", "ts": "1970-01-01T00:00:00Z", "ts_sync": false, "uptime_ms": 482382, "fw_version": "0.2.0", "mode": "replay", "synthetic": false, "campaign_id": "ota-e2e-v040-wdthang2", "seq": 425, "diterima": true, "chunk_hash_cocok": true}
+
+=== 3. LOG SERIAL ESP32-S3 (COM4, 115200 bps) ===
+[2026-12-20T17:03:51Z] [OTA] Offer campaign='ota-e2e-v040-wdthang2' fw=0.4.0 (code=4) size=871088 chunks=426 -> DOWNLOADING
+[2026-12-20T17:07:36Z] [OTA] Seluruh potongan diterima, memverifikasi SHA-256 pada SPI Flash...
+[2026-12-20T17:07:36Z] [OTA] SHA-256 cocok! Menyimpan persistensi & mengaktifkan partisi pasif...
+[2026-12-20T17:07:37Z] ESP-ROM:esp32s3-20210327
+[2026-12-20T17:07:37Z] Build:Mar 27 2021
+[2026-12-20T17:07:37Z] rst:0x3 (RTC_SW_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[2026-12-20T17:07:37Z] Saved PC:0x42090697
+[2026-12-20T17:07:37Z] SPIWP:0xee
+[2026-12-20T17:07:37Z] mode:DIO, clock div:2
+[2026-12-20T17:07:37Z] load:0x3fce2820,len:0x158c
+[2026-12-20T17:07:37Z] load:0x403c8700,len:0xd24
+[2026-12-20T17:07:37Z] load:0x403cb700,len:0x2f34
+[2026-12-20T17:07:37Z] entry 0x403c8924
+[2026-12-20T17:07:37Z] I (31) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+[2026-12-20T17:07:37Z] I (31) boot: compile time Nov 26 2025 12:27:56
+[2026-12-20T17:07:37Z] I (32) boot: Multicore bootloader
+[2026-12-20T17:07:37Z] I (33) boot: chip revision: v0.2
+[2026-12-20T17:07:37Z] I (36) boot: efuse block revision: v1.3
+[2026-12-20T17:07:37Z] I (40) boot.esp32s3: Boot SPI Speed : 40MHz
+[2026-12-20T17:07:37Z] I (43) boot.esp32s3: SPI Mode       : DIO
+[2026-12-20T17:07:37Z] I (47) boot.esp32s3: SPI Flash Size : 16MB
+[2026-12-20T17:07:37Z] I (51) boot: Enabling RNG early entropy source...
+[2026-12-20T17:07:37Z] I (56) boot: Partition Table:
+[2026-12-20T17:07:37Z] I (58) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-20T17:07:37Z] I (64) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-20T17:07:37Z] I (71) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+[2026-12-20T17:07:37Z] I (78) boot:  2 phy_init         RF data          01 01 00011000 00001000
+[2026-12-20T17:07:37Z] I (84) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+[2026-12-20T17:07:37Z] I (91) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+[2026-12-20T17:07:37Z] I (97) boot:  5 storage          Unknown data     01 82 00620000 00200000
+[2026-12-20T17:07:37Z] I (104) boot: End of partition table
+[2026-12-20T17:07:37Z] I (107) esp_image: segment 0: paddr=00020020 vaddr=3c000020 size=26808h (157704) map
+[2026-12-20T17:07:37Z] I (153) esp_image: segment 1: paddr=00046830 vaddr=3fc92738 size=0359ch ( 13724) load
+[2026-12-20T17:07:37Z] I (157) esp_image: segment 2: paddr=00049dd4 vaddr=40378000 size=06244h ( 25156) load
+[2026-12-20T17:07:37Z] I (165) esp_image: segment 3: paddr=00050020 vaddr=42030020 size=a0570h (656752) map
+[2026-12-20T17:07:38Z] I (326) esp_image: segment 4: paddr=000f0598 vaddr=4037e244 size=044f4h ( 17652) load
+[2026-12-20T17:07:38Z] I (336) boot: Loaded app from partition at offset 0x20000
+[2026-12-20T17:07:38Z] I (336) boot: Disabling RNG early entropy source...
+[2026-12-20T17:07:39Z] [BOOT] fw=0.4.0 code=4 device=g08-b01 slot=A boot_id=d5ee47a5 reset=software pending_verify=true heap_free=90112 wdt_ms=20000
+[2026-12-20T17:07:39Z] [UJI-WDT] Mode uji-watchdog-hang aktif pada PendingVerify: menghentikan wdt.feed() untuk T-OTA-05 (20000 ms)...
+[2026-12-20T17:08:01Z] ESP-ROM:esp32s3-20210327
+[2026-12-20T17:08:01Z] Build:Mar 27 2021
+[2026-12-20T17:08:01Z] rst:0x8 (TG1WDT_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[2026-12-20T17:08:01Z] Saved PC:0x420852e0
+[2026-12-20T17:08:01Z] SPIWP:0xee
+[2026-12-20T17:08:01Z] mode:DIO, clock div:2
+[2026-12-20T17:08:01Z] load:0x3fce2820,len:0x158c
+[2026-12-20T17:08:01Z] load:0x403c8700,len:0xd24
+[2026-12-20T17:08:01Z] load:0x403cb700,len:0x2f34
+[2026-12-20T17:08:01Z] entry 0x403c8924
+[2026-12-20T17:08:01Z] I (31) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+[2026-12-20T17:08:01Z] I (31) boot: compile time Nov 26 2025 12:27:56
+[2026-12-20T17:08:01Z] I (32) boot: Multicore bootloader
+[2026-12-20T17:08:01Z] I (33) boot: chip revision: v0.2
+[2026-12-20T17:08:01Z] I (36) boot: efuse block revision: v1.3
+[2026-12-20T17:08:01Z] I (40) boot.esp32s3: Boot SPI Speed : 40MHz
+[2026-12-20T17:08:01Z] I (43) boot.esp32s3: SPI Mode       : DIO
+[2026-12-20T17:08:01Z] I (47) boot.esp32s3: SPI Flash Size : 16MB
+[2026-12-20T17:08:01Z] W (51) boot.esp32s3: PRO CPU has been reset by WDT.
+[2026-12-20T17:08:01Z] W (56) boot.esp32s3: APP CPU has been reset by WDT.
+[2026-12-20T17:08:01Z] I (60) boot: Enabling RNG early entropy source...
+[2026-12-20T17:08:01Z] I (65) boot: Partition Table:
+[2026-12-20T17:08:01Z] I (67) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-20T17:08:01Z] I (74) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-20T17:08:01Z] I (80) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+[2026-12-20T17:08:01Z] I (87) boot:  2 phy_init         RF data          01 01 00011000 00001000
+[2026-12-20T17:08:01Z] I (93) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+[2026-12-20T17:08:01Z] I (100) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+[2026-12-20T17:08:01Z] I (106) boot:  5 storage          Unknown data     01 82 00620000 00200000
+[2026-12-20T17:08:01Z] I (113) boot: End of partition table
+[2026-12-20T17:08:01Z] I (116) esp_image: segment 0: paddr=00020020 vaddr=3c000020 size=26808h (157704) map
+[2026-12-20T17:08:01Z] I (163) esp_image: segment 1: paddr=00046830 vaddr=3fc92738 size=0359ch ( 13724) load
+[2026-12-20T17:08:01Z] I (167) esp_image: segment 2: paddr=00049dd4 vaddr=40378000 size=06244h ( 25156) load
+[2026-12-20T17:08:01Z] I (174) esp_image: segment 3: paddr=00050020 vaddr=42030020 size=a0570h (656752) map
+[2026-12-20T17:08:01Z] I (336) esp_image: segment 4: paddr=000f0598 vaddr=4037e244 size=044f4h ( 17652) load
+[2026-12-20T17:08:01Z] I (345) boot: Loaded app from partition at offset 0x20000
+[2026-12-20T17:08:01Z] I (346) boot: Disabling RNG early entropy source...
+[2026-12-20T17:08:01Z] [OTA-WDT] Terdeteksi reset watchdog saat PendingVerify (slot=A, fw=0.4.0, reset=watchdog) -> menandai otadata Invalid & rollback ke slot lama!
+[2026-12-20T17:08:01Z] ESP-ROM:esp32s3-20210327
+[2026-12-20T17:08:01Z] Build:Mar 27 2021
+[2026-12-20T17:08:01Z] rst:0x3 (RTC_SW_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[2026-12-20T17:08:01Z] Saved PC:0x40378828
+[2026-12-20T17:08:01Z] SPIWP:0xee
+[2026-12-20T17:08:01Z] mode:DIO, clock div:2
+[2026-12-20T17:08:01Z] load:0x3fce2820,len:0x158c
+[2026-12-20T17:08:01Z] load:0x403c8700,len:0xd24
+[2026-12-20T17:08:01Z] load:0x403cb700,len:0x2f34
+[2026-12-20T17:08:01Z] entry 0x403c8924
+[2026-12-20T17:08:01Z] I (31) boot: ESP-IDF v5.5.1-838-gd66ebb86d2e 2nd stage bootloader
+[2026-12-20T17:08:01Z] I (31) boot: compile time Nov 26 2025 12:27:56
+[2026-12-20T17:08:01Z] I (32) boot: Multicore bootloader
+[2026-12-20T17:08:01Z] I (33) boot: chip revision: v0.2
+[2026-12-20T17:08:01Z] I (36) boot: efuse block revision: v1.3
+[2026-12-20T17:08:01Z] I (40) boot.esp32s3: Boot SPI Speed : 40MHz
+[2026-12-20T17:08:01Z] I (43) boot.esp32s3: SPI Mode       : DIO
+[2026-12-20T17:08:01Z] I (47) boot.esp32s3: SPI Flash Size : 16MB
+[2026-12-20T17:08:01Z] I (51) boot: Enabling RNG early entropy source...
+[2026-12-20T17:08:01Z] I (56) boot: Partition Table:
+[2026-12-20T17:08:01Z] I (58) boot: ## Label            Usage          Type ST Offset   Length
+[2026-12-20T17:08:01Z] I (64) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+[2026-12-20T17:08:01Z] I (71) boot:  1 otadata          OTA data         01 00 0000f000 00002000
+[2026-12-20T17:08:01Z] I (78) boot:  2 phy_init         RF data          01 01 00011000 00001000
+[2026-12-20T17:08:01Z] I (84) boot:  3 ota_0            OTA app          00 10 00020000 00300000
+[2026-12-20T17:08:01Z] I (91) boot:  4 ota_1            OTA app          00 11 00320000 00300000
+[2026-12-20T17:08:01Z] I (97) boot:  5 storage          Unknown data     01 82 00620000 00200000
+[2026-12-20T17:08:01Z] I (104) boot: End of partition table
+[2026-12-20T17:08:01Z] I (107) esp_image: segment 0: paddr=00320020 vaddr=3c000020 size=26708h (157448) map
+[2026-12-20T17:08:01Z] I (153) esp_image: segment 1: paddr=00346730 vaddr=3fc92738 size=0359ch ( 13724) load
+[2026-12-20T17:08:01Z] I (157) esp_image: segment 2: paddr=00349cd4 vaddr=40378000 size=06344h ( 25412) load
+[2026-12-20T17:08:01Z] I (165) esp_image: segment 3: paddr=00350020 vaddr=42030020 size=a03b4h (656308) map
+[2026-12-20T17:08:01Z] I (326) esp_image: segment 4: paddr=003f03dc vaddr=4037e344 size=043f4h ( 17396) load
+[2026-12-20T17:08:01Z] I (336) boot: Loaded app from partition at offset 0x320000
+[2026-12-20T17:08:01Z] I (336) boot: Disabling RNG early entropy source...
+[2026-12-20T17:08:01Z] [BOOT] fw=0.2.0 code=2 device=g08-b01 slot=B boot_id=95652b3b reset=software pending_verify=false heap_free=90112 wdt_ms=60000
+[2026-12-20T17:08:01Z] [NET] Menunggu IP DHCP...
+[2026-12-20T17:08:01Z] [WIFI] Menyambung ke SSID 'BlackBerry' ...
+[2026-12-20T17:08:01Z] [WIFI] Tersambung (RSSI=-45 dBm)! Memantau sambungan & RSSI aktual...
+[2026-12-20T17:08:03Z] [NET] IPv4 diperoleh: 172.20.10.13/28
+[2026-12-20T17:08:03Z] [DNS] Menyelesaikan domain 'o0f86d1e.ala.asia-southeast1.emqxsl.com' ...
+[2026-12-20T17:08:03Z] [MQTT] Menyambung TLS 1.3 ke o0f86d1e.ala.asia-southeast1.emqxsl.com (13.215.235.56:8883) ...
+[2026-12-20T17:08:04Z] [TLS] Handshake TLS 1.3 + SNI 'o0f86d1e.ala.asia-southeast1.emqxsl.com' (CA DigiCert Root terverifikasi) berhasil!
+[2026-12-20T17:08:04Z] [MQTT] CONNACK OK (slot=B, fw=0.2.0, boot_id=95652b3b, reset=software)!
+[2026-12-20T17:08:04Z] [OTA] Pulih pada slot lama 'B' (fw=0.2.0) pasca rollback campaign='ota-e2e-v040-wdthang2'!
+[2026-12-20T17:08:04Z] [MQTT] Subscribe ota/offer & ota/chunk OK! Memulai telemetri mode replay...
+
+=== 4. VERIFIKASI PLATFORM 5C AZURE (/api/devices & /api/health) ===
+{"devices":[{"connection_state":"online","device_id":"g08-b01","fw_version":"0.2.0","heap_bebas_byte":42384,"last_seen":"2026-12-20T17:09:56.716+00:00","last_seen_ms":1797786596716,"last_state_reason":"boot","mode":"replay","ota_campaign_id":"ota-e2e-v040-wdthang2","ota_chunk_diterima":0,"ota_chunk_total":0,"ota_state":"IDLE","ota_updated_at_ms":1797786484126,"publish_gagal_count":0,"reconnect_count":0,"rssi_dbm":-51,"slot_aktif":"B","tenant":"kel08"}]}
+{"broker":"emqx-cloud","container":"telemetry","counters":{"accepted":13905,"duplicates":3,"received":13913,"rejected":5},"database":"enose_db","database_connected":true,"mqtt_connected":true,"mqtt_subscribed":true,"pending_messages":0,"status":"ok","storage":"azure-cosmosdb"}
+
+=== 5. CATATAN REKONSILIASI JUJUR (T-OTA-05) ===
+- Bootloader bawaan espflash v5.5.1 (ESP-IDF v5.5.1-838-gd66ebb86d2e) terbukti tidak mengaktifkan CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y (pada percobaan pertama ota-e2e-v040-wdthang, TG1WDT_SYS_RST me-reset chip berulang kali di ota_0 tanpa membatalkan PendingVerify).
+- Solusi produksi di main.rs (penjaga awal boot `if pending_verify && reset_str == "watchdog"`) terbukti bekerja nyata pada uji utuh ota-e2e-v040-wdthang2:
+  * 17:07:39Z: fw=0.4.0 slot=A pending_verify=true wdt_ms=20000 -> [UJI-WDT] menghentikan wdt.feed()
+  * 17:08:01Z: rst:0x8 (TG1WDT_SYS_RST), W (51) PRO CPU has been reset by WDT -> [OTA-WDT] menandai otadata Invalid & reset
+  * 17:08:01Z: Bootloader otomatis kembali ke ota_1 (0x320000, fw=0.2.0, slot=B, boot_id=95652b3b)
+  * 17:08:04Z: TLS 1.3 CA OK, [OTA] Pulih pada slot lama 'B' (fw=0.2.0) pasca rollback campaign='ota-e2e-v040-wdthang2'!
+  * Azure /api/devices (ota_updated_at_ms=1797786484126 == 2026-12-20T17:08:04.126Z) mengonfirmasi ota_campaign_id='ota-e2e-v040-wdthang2', ota_state='IDLE', fw_version='0.2.0', slot_aktif='B', connection_state='online'.
+- Catatan kejujuran pengamat laptop: skrip paho-mqtt berhenti menerima pesan setelah 17:07:37Z (tidak mencatat JSON ROLLED_BACK secara lokal); bukti penerbitan status dikonfirmasi melalui baris serial `Pulih pada slot lama 'B'`, `PUBACK` internal perangkat (`Subscribe ota/offer & ota/chunk OK`), dan pembaruan timestamp `ota_updated_at_ms` di Azure Cosmos DB.

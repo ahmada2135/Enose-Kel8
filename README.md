@@ -89,6 +89,7 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
   - `hasil/uji_fisik_ota_T-OTA-01.log`: `T-OTA-01` + `T-OTA-07` (`0.1.0` Slot `A` → `0.2.0` Slot `B`, `425/425` potongan, duplikat `seq=0` & tak-berurutan `seq=2` sebelum `seq=1`, persistensi `campaign_id` lintas reboot, `SELF_TEST` 3-butir → `CONFIRMED` → `IDLE`).
   - `hasil/uji_fisik_ota_T-OTA-04_rollback.log`: **`T-OTA-04` / `I4` *rollback* fisik nyata** (`0.2.0` Slot `B` → `0.3.0-failtest` Slot `A` → `SELF_TEST` gagal `inferensi_ok=false` → `ROLLED_BACK` → *bootloader* ESP-IDF otomatis kembali ke `0.2.0` Slot `B` & telemetri pulih).
   - `hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log`: `T-OTA-06` (`FAILED: versi_turun`) & `T-OTA-03` (unduhan terputus aman & pulih ke `IDLE`).
+  - `hasil/uji_fisik_ota_T-OTA-05_watchdog.log`: **`T-OTA-05` *hardware watchdog* `TIMG1` MWDT hang & rollback** (`0.2.0` Slot `B` → `0.4.0-wdthang` Slot `A` → `TG1WDT_SYS_RST` 22 dtk → penjaga awal boot `[OTA-WDT]` → kembali otomatis ke `0.2.0` Slot `B`, terkonfirmasi `online` di Azure `/api/devices`).
 - **Integrasi bersama Kelas 5C Kelompok 9** (`kontrak/berita_acara_integrasi_08.md`, `hasil/matriks_integrasi_I1_I6.csv`):
   - **PASS:** `I1` (kontrak & 5/5 Surat Mati `T-ING-01..05` + dedup `T-MQTT-04`), `I3` (OTA `CONFIRMED` `0.1.0 → 0.2.0`), `I4` (*rollback* fisik `ROLLED_BACK` `0.2.0 → 0.3.0-failtest → 0.2.0`).
   - **PARTIAL:** `I2` (`10.400` diterima / `10.392` sah tercatat di Azure, belum ada log terpasangan counter 5A sesi kontinu `>= 30 mnt`), `I6` (LWT & `boot_id` unik terverifikasi, belum ada log berstempel waktu 3-gangguan).
@@ -96,7 +97,6 @@ pdflatex -interaction=nonstopmode -no-shell-escape laporan.tex
 - **Mode `live` (`A8` / `T-LIV-01`):** **N/A — TIDAK DIJALANKAN** (ruang lingkup `replay-only`, tanpa sensor gas & ADC eksternal).
 
 ## 6. Daftar Pernyataan `[PERLU VERIFIKASI]`
-- Uji citra *hang* khusus tanpa `wdt.feed()` untuk `T-OTA-05` secara terpisah (*rollback* fisik *bootloader* sendiri sudah terbukti pada `T-OTA-04`/`I4`).
 - Rekaman sesi kontinu terpasangan `>= 30 menit` (`I2`) dan uji pemulihan 3 gangguan berstempel waktu formal (`I6`).
 - Pencocokan laporan PDF otomatis periode I2–I4 dari Kelas 5C Kelompok 9 (`I5`).
 
