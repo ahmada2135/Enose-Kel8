@@ -3,6 +3,7 @@
 > **Tentang Proyek:** Repositori ini berisi implementasi sisi ***Edge*** dari **Sistem IoT Terintegrasi untuk Inferensi Sensor Gas (*eNose*)** kolaborasi **Kelas 5A (Kelompok 8)** dan **Kelas 5C (Kelompok 9)**. Sistem ini melatih model *machine learning* ringan (*TinyML*) di Python menggunakan dataset gas publik UCI (klasifikasi 6 gas: *etanol, etilena, amonia, asetaldehida, aseton, toluena*), menanamkan model hasil kuantisasi `i16` ke mikrokontroler **ESP32-S3** dengan **Embedded Rust (`esp-hal`, `no_std`)**, mengirim hasil inferensi secara aman via **MQTT TLS 1.3** ke **EMQX Cloud & Azure Platform 5C**, serta mendukung pembaruan firmware jarak jauh (**OTA A/B**) lengkap dengan mekanisme ***rollback* otomatis**.
 
 **Mata Kuliah:** Teknologi IoT — Teknik Instrumentasi ITS (Semester Ganjil 2026/2027)  
+**Dosen Pengampu:** **Ahmad Radhy, S.Si., M.Si.**  
 **Tugas Pemodelan:** P2 — Dataset D2 (*Gas Sensor Array Drift Dataset at Different Concentrations*, 6 gas, 128 fitur, 10 batch `B1–B10`, DOI `10.24432/C5MK6M`, CC BY 4.0)  
 **Platform Edge:** ESP32-S3 (rev v0.2, Flash 16 MB, SRAM 512 KB, **Jalur A `esp-hal 1.2.3`, `no_std`**)  
 **Mode Operasi:** **`replay-only`** (`mode: "replay"`, `synthetic: false`; mode `live` / `T-LIV-01` tidak dijalankan karena tanpa sensor gas fisik & ADC eksternal)  
