@@ -15,8 +15,8 @@
 
 | Kelas / Kelompok | Nama Anggota | NRP | Pembagian Kerja Aktual |
 |---|---|---|---|
-| **5A — Kelompok 8** *(Edge)* | **Khusnul Khuluq Ahmada** | `2042241001` | Unduh & validasi data UCI (`SHA-256` *fail-closed*, kartu data D2), pembekuan manifes uji, pelatihan & validasi ML Python anti-kebocoran (M1, M3), kontrak MQTT/OTA v1.0, penerbit tiruan & klien MQTT ketat (M2, M5), integrasi Kelas 5C (I1–I6), laporan LaTeX/gnuplot/TikZ & audit akhir (M7–M8) |
-| **5A — Kelompok 8** *(Edge)* | **Galen Zahid Wajendra** | `2042241044` | TinyML (kuantisasi `i16`, ekspor `model.rs` & inferensi papan), firmware Embedded Rust Jalur A (`replay`, Wi-Fi/TLS 1.3 CA, OTA A/B, persistensi `storage`, *watchdog* `TIMG1` & `[OTA-WDT]`) (M4–M6), serta pengujian perangkat |
+| **5A — Kelompok 8** *(Edge)* | **Khusnul Khuluq Ahmada** | `2042241001` | Unduh & validasi data UCI (`SHA-256` *fail-closed*, kartu data D2), pembekuan manifes uji, pelatihan & validasi ML Python anti-kebocoran (M1, M3), kontrak MQTT/OTA v1.0, penerbit tiruan & klien MQTT ketat (M2, M5), firmware Embedded Rust Jalur A (`replay`, Wi-Fi/TLS 1.3 CA, OTA A/B, persistensi `storage`, *watchdog* `TIMG1` & `[OTA-WDT]`) (M4–M6), pengujian perangkat, integrasi Kelas 5C (I1–I6) & audit akhir |
+| **5A — Kelompok 8** *(Edge)* | **Galen Zahid Wajendra** | `2042241044` | Penyiapan data/lingkungan & kebutuhan pengujian, TinyML (pelatihan/kuantisasi `i16`, ekspor `model.rs` & inferensi papan), serta penyusunan laporan LaTeX/gnuplot/TikZ & dokumentasi (M7–M8) |
 | **5C — Kelompok 9** *(Cloud)* | **Melodya Sembiring** | `2042241034` | Backend Rust, EMQX Cloud, Azure Cosmos DB, Dashboard & Server OTA *(pasangan integrasi)* |
 | **5C — Kelompok 9** *(Cloud)* | **Rizky Wahyu Putra** | `2042241049` | Backend Rust, EMQX Cloud, Azure Cosmos DB, Dashboard & Server OTA *(pasangan integrasi)* |
 | **5C — Kelompok 9** *(Cloud)* | **Rahma Aprillia Putri** | `2042241063` | Backend Rust, EMQX Cloud, Azure Cosmos DB, Dashboard & Server OTA *(pasangan integrasi)* |
