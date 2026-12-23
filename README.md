@@ -11,7 +11,7 @@
 
 ---
 
-## 1. Identitas Kelompok & Pembagian Kerja Sebenarnya
+## 1. Identitas Kelompok & Pembagian Kerja
 
 | Kelas / Kelompok | Nama Anggota | NRP | Pembagian Kerja Aktual |
 |---|---|---|---|
