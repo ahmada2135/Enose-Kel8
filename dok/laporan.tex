@@ -329,8 +329,8 @@ lab/.style={font=\sffamily\scriptsize,fill=white,inner sep=1.5pt,align=center}]
 \draw[ar](a)--(b);\draw[ar](b)--(c);\draw[ar](c)--(d);\draw[ar](d)--(e);\draw[ar](e)--(f);\draw[ar](f)--(g);
 \draw[ar](g)--node[lab,above=2pt]{self-test\\sesuai}(h);
 \draw[ar](b)--(j);
-\draw[ar](c.south)--++(0,-3.5mm)-|node[lab,pos=.22,above=1pt]{unduhan}([yshift=1.5mm]j.east);
-\draw[ar](d.south)--++(0,-7.5mm)-|node[lab,pos=.22,above=1pt]{hash}([yshift=-1.5mm]j.east);
+\draw[ar](c.south)--++(0,-3.5mm)-|node[lab,pos=.22,above=1pt]{unduhan}([xshift=5mm]j.north);
+\draw[ar](d.south)--++(0,-7.5mm)-|node[lab,pos=.22,above=1pt]{hash}([xshift=9mm]j.north);
 \draw[ar](g)--node[lab,right=2pt]{gagal}(k);
 \draw[ar](j.west)-|(a.south);
 \draw[ar](h.south)--++(0,-4mm)-|([xshift=3.5mm]a.south);
