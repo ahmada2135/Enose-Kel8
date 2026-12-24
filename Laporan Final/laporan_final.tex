@@ -214,7 +214,7 @@ Sistem terdiri atas jalur data dari perangkat ke dashboard dan jalur distribusi 
 \node[nodebox] (rust) at (320.5,108.5) {\textbf{\normalsize Rust / Axum}\\Validasi JSON\\Antrean; REST API};
 \node[nodebox,minimum width=118pt] (db) at (454,108.5) {\textbf{\normalsize Azure Cosmos DB}\\Dokumen JSON\\Deduplikasi 409};
 \node[nodebox,minimum height=43pt,minimum width=110pt] (local) at (58,30.5) {\textbf{\normalsize Node.js lokal}\\Staging firmware};
-\node[nodebox,minimum height=43pt,minimum width=122pt] (dash) at (322,30.5) {\textbf{\normalsize Dashboard web}\\Telemetri; panel D1--D6};
+\node[nodebox,minimum height=43pt,minimum width=122pt] (dash) at (320.5,30.5) {\textbf{\normalsize Dashboard web}\\Telemetri; panel D1--D6};
 \draw[conn] (esp.east) -- (broker.west);
 \draw[conn] (broker.east) -- (rust.west);
 \draw[conn] (rust.east) -- (db.west);
