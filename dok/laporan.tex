@@ -1,340 +1,650 @@
 \documentclass[10pt,journal,a4paper]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array}
 \usepackage[table]{xcolor}
-\usepackage{enumitem}
 \usepackage{cite}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
-
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
 \renewcommand{\figurename}{Gbr.}
 \renewcommand{\tablename}{TABEL}
 \renewcommand{\refname}{REFERENSI}
 \renewcommand{\abstractname}{Abstrak}
 \renewcommand{\IEEEkeywordsname}{Kata kunci}
 \def\UrlBreaks{\do\/\do\_\do\-\do\.\do\:}
-\setlength{\emergencystretch}{3em}
-
-% Seluruh angka hasil berasal dari nilai.tex hasil bangkitan tools/bangkit_nilai_5a.py.
+\setlength{\emergencystretch}{2em}
+\definecolor{navy}{HTML}{265C91}
+\definecolor{umber}{HTML}{964B00}
+\definecolor{forest}{HTML}{185636}
+\definecolor{violet}{HTML}{462D6E}
+\definecolor{brick}{HTML}{842020}
+\definecolor{tan}{HTML}{C05621}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\ev}[2]{\href{https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/#1}{\texttt{#2}}}
+\newcommand{\source}[1]{\par\smallskip{\footnotesize\raggedright Sumber: #1\par}}
+\newcommand{\good}[1]{\cellcolor{navy!15}#1}
+\newcommand{\val}[1]{\cellcolor{umber!20}#1}
+\newcommand{\test}[1]{\cellcolor{black!13}#1}
 \input{nilai}
-
-\title{Laporan Penugasan Teknologi IoT (Sisi Edge / TinyML)\\[3pt]
-{\normalsize\normalfont Kelas 5A, Kelompok 8 (Tugas P2: Dataset D2 Drift, Jalur A \texttt{esp-hal})}\\
+\input{tabel/rows}
+\hypersetup{pdftitle={Implementasi TinyML Berbasis Embedded Rust pada ESP32-S3 untuk Klasifikasi Gas dan Evaluasi Sensor Drift},pdfauthor={Khusnul Khuluq Ahmada; Galen Zahid Wajendra},pdfsubject={Teknologi IoT Kelas 5A Kelompok 8, P2}}
+\title{Implementasi TinyML Berbasis Embedded Rust pada ESP32-S3 untuk Klasifikasi Gas dan Evaluasi Sensor Drift\\[4pt]
+{\normalsize\normalfont Teknologi IoT --- Kelas 5A, Kelompok 8 (P2: Dataset D2, Jalur A)}\\
 {\normalsize\normalfont Dosen Pengampu: Ahmad Radhy, S.Si., M.Si.}}
-
 \author{\normalsize Khusnul Khuluq Ahmada (2042241001), Galen Zahid Wajendra (2042241044)\\[2pt]
 {\normalsize\normalfont Departemen Teknik Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh Nopember}}
-
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Kelompok 8 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas (\textit{eNose}) sebagai tugas kolaboratif mata kuliah Teknologi IoT bersama pasangan Kelas~5C Kelompok~9. Perangkat keras yang digunakan adalah papan ESP32-S3 (revisi v0.2, Flash 16~MB, SRAM internal 512~KB) dengan firmware Embedded Rust Jalur A (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) pada tugas pemodelan P2 (\textit{Gas Sensor Array Drift Dataset}, D2, 13.910 instans, 128 fitur, 6 kelas gas). Model utama Regresi Logistik terkuantisasi \texttt{i16} (2.608~B bobot+skaler, 536~B penyangga kerja) mencapai Macro-F1 \ujiGabLogregF{} pada himpunan uji beku B8--B10, latensi inferensi papan p95 \latensiPsembilanlimaUs{}~$\mu$s, dan \papanBedaLabel{}/100 beda label terhadap Python~\texttt{f32}. Komunikasi MQTT TLS~1.3 (CA DigiCert Global Root CA), seluruh 7/7 skenario OTA A/B beserta kedua \textit{rollback} fisik (\texttt{T-OTA-04}, \texttt{T-OTA-05}), sesi kontinu 30,17~menit (\texttt{I2}), dan uji ketahanan (\texttt{I6}) telah diverifikasi langsung pada ESP32-S3 (\texttt{COM4}) dalam ruang lingkup \texttt{replay-only} (\texttt{mode: "replay"}, \texttt{synthetic: false}).
+Pergeseran respons sensor gas terhadap waktu dapat menurunkan kemampuan generalisasi model pengenal pola. Penugasan P2 ini mengimplementasikan klasifikasi enam jenis gas pada perangkat tepi ESP32-S3 menggunakan \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2), yang terdiri atas \JumlahData{} instans dan 128 fitur. Data B1--B7 digunakan untuk pengembangan melalui validasi silang bersarang arah maju; B8--B10 digunakan untuk evaluasi temporal. Regresi Logistik dipilih berdasarkan rerata Macro-F1 validasi luar \FcvLog{}, dibandingkan MLP \FcvMlp{}. Pada holdout, Macro-F1 masing-masing adalah \FholdLog{} dan \FholdMlp{}. Model Regresi Logistik dikonversi menjadi bobot \texttt{i16} dengan aritmetika \texttt{f32} pada firmware Embedded Rust, dengan ukuran parameter \BobotByte{} byte. Pengujian 100 vektor pada papan menghasilkan \BedaPapan{}/100 perbedaan label terhadap Python dan \CocokAsli{}/100 kesesuaian dengan label asli dataset; latensi inferensi p95 adalah \LatP{}~$\mu$s pada 1.000 pengulangan. Integrasi MQTT melalui EMQX Cloud mencatat \PesanUnik{} pesan unik selama \DurasiKontinu{} menit pada listener broker. Pembaruan OTA A/B dan pemulihan perangkat didokumentasikan dengan log serial, broker, dan platform 5C. Semua inferensi menggunakan cuplikan historis D2 melalui mode replay, bukan pembacaan larik sensor gas secara langsung.
 \end{abstract}
-
 \begin{IEEEkeywords}
-E-Nose, ESP32-S3, Embedded Rust, TinyML, MQTT TLS 1.3, OTA A/B, Dataset D2, \textit{replay-only}.
+eNose, sensor drift, TinyML, Embedded Rust, ESP32-S3, MQTT, OTA, validasi temporal.
 \end{IEEEkeywords}
 
-\section{Ringkasan}
-Kelompok 8 Kelas 5A membangun sisi tepi (\textit{edge}) dari Sistem IoT Terintegrasi untuk Inferensi Sensor Gas (\textit{eNose}) sebagai tugas kolaboratif mata kuliah Teknologi IoT (Dosen Pengampu: \textbf{Ahmad Radhy, S.Si., M.Si.}) bersama pasangan Kelas~5C Kelompok~9 (Melodya Sembiring 2042241034, Rizky Wahyu Putra 2042241049, Rahma Aprillia Putri 2042241063). Perangkat keras yang digunakan adalah papan ESP32-S3 (revisi v0.2, Flash 16~MB, SRAM internal 512~KB merujuk lembar data resmi versi 2.2 \cite{esp32s3_datasheet}) dengan firmware \textbf{Embedded Rust Jalur A} (\texttt{no\_std}, \texttt{esp-hal 1.2.3}) \cite{esphal_docs}. Tugas pemodelan yang dikerjakan adalah \textbf{P2} pada himpunan data \textit{Gas Sensor Array Drift Dataset at Different Concentrations} (D2) \cite{uci_d2_drift,vergara2012drift,rodriguezlujan2014calibration}.
+\section{Pendahuluan}
+\IEEEPARstart{S}{istem} hidung elektronik (\textit{electronic nose} atau eNose) mengenali suatu kelas gas melalui pola respons beberapa elemen sensor. Respons sensor kimia dapat mengalami pergeseran karakteristik selama penggunaan. Jika kondisi pengukuran pada waktu pengoperasian berbeda dari kondisi saat model dilatih, pola fitur yang diterima model dapat berubah dan kemampuan klasifikasi menurun \cite{vergara2012drift,rodriguezlujan2014calibration}. Evaluasi pemodelan karena itu perlu mempertimbangkan urutan pengambilan data; pembagian acak berisiko menyembunyikan perubahan distribusi antarperiode.
 
-Seluruh angka kinerja pada laporan ini ditelusuri langsung ke berkas keluaran di direktori \texttt{hasil/} melalui \texttt{dok/nilai.tex}. Tahap M1--M4, mode \texttt{replay}, komunikasi MQTT melalui EMQX Cloud TLS~1.3 (CA DigiCert Global Root CA), pembaruan firmware OTA A/B beserta kedua skenario \textit{rollback} fisik (\texttt{T-OTA-04} dan \texttt{T-OTA-05}), sesi kontinu 30,17~menit (\texttt{I2}), serta uji ketahanan (\texttt{I6}) telah diverifikasi langsung pada papan ESP32-S3 (\texttt{COM4}). Ruang lingkup proyek ini adalah \textbf{\texttt{replay-only}} (\texttt{mode: "replay"}, \texttt{synthetic: false}): mode \texttt{live} (\texttt{T-LIV-01}/\texttt{A8}) tidak dijalankan karena tidak menggunakan sensor gas fisik dan ADC eksternal.
+Penugasan P2 berfokus pada klasifikasi gas dan evaluasi kinerja terhadap jarak waktu batch menggunakan dataset D2 dari UCI \cite{uci_d2_drift}, mengikuti rumusan P2 pada panduan penugasan \cite{panduan_iot}. Tujuan pekerjaan adalah: (1) mengembangkan model klasifikasi dengan protokol temporal; (2) membandingkan Regresi Logistik dan multilayer perceptron (MLP), lalu menanamkan model terpilih ke ESP32-S3; (3) mengukur kesesuaian inferensi dan latensi pada perangkat; serta (4) mengintegrasikan telemetri dan pemutakhiran firmware dengan platform cloud.
 
-\begin{table*}[!t]
-\centering
-\caption{Identitas dan Pembagian Kerja Aktual Kelompok 8 Kelas 5A}
-\label{tbl:anggota}
-\begin{tabularx}{\textwidth}{@{}llX@{}}
+Pekerjaan Kelas 5A Kelompok 8 terfokus pada perangkat tepi, sedangkan Kelas 5C Kelompok 9 mengelola sisi platform. Rancangan dan pengujian menggunakan mode replay sesuai ruang lingkup penugasan yang dijalankan: data historis D2 menjadi masukan inferensi pada perangkat fisik. Larik sensor gas dan ADC eksternal tidak digunakan. Dengan demikian, penilaian ini mengukur generalisasi model terhadap dataset antarwaktu dan perilaku perangkat komputasinya, bukan umur pakai sensor atau akurasi pengukuran gas di ruangan. Kode dan bukti hasil dirujuk ke snapshot repositori \texttt{7b1ebf2} \cite{repo}.
+
+\section{Arsitektur dan Rancangan Sistem}
+\subsection{Pembagian tanggung jawab}
+Kelas 5A mengerjakan pengolahan dataset, pelatihan dan ekspor model, firmware inferensi, telemetri, serta klien OTA. Kelas 5C Kelompok 9 (Melodya Sembiring 2042241034, Rizky Wahyu Putra 2042241049, dan Rahma Aprillia Putri 2042241063) menyediakan backend, penyimpanan Azure Cosmos DB, dasbor dan server OTA. Pertukaran data dilakukan melalui broker EMQX Cloud sesuai kontrak MQTT dan OTA versi 1.0 yang disepakati kedua kelompok. Pembagian pekerjaan aktual anggota 5A diringkas pada Tabel~\ref{tab:anggota}.
+\begin{table}[!t]
+\caption{Pembagian kerja aktual anggota 5A}
+\label{tab:anggota}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{0.31\columnwidth}Y@{}}
 \toprule
-\textbf{Nama Anggota} & \textbf{NRP} & \textbf{Pembagian Kerja Aktual} \\
+Anggota & Lingkup pekerjaan \\
 \midrule
-Khusnul Khuluq Ahmada & 2042241001 & Unduh \& validasi data UCI (\texttt{SHA-256} \textit{fail-closed}, kartu data D2), pembekuan manifes uji, pelatihan \& validasi ML Python anti-kebocoran (M1, M3), kontrak MQTT/OTA v1.0, penerbit tiruan \& klien MQTT ketat (M2, M5), firmware Rust Jalur A (\texttt{replay}, Wi-Fi/TLS~1.3 CA, OTA A/B, persistensi \texttt{storage}, \textit{watchdog} \texttt{TIMG1} \& \texttt{[OTA-WDT]}) (M4--M6), pengujian perangkat, integrasi Kelas~5C (I1--I6) \& audit akhir. \\
-Galen Zahid Wajendra & 2042241044 & Penyiapan data/lingkungan \& kebutuhan pengujian, TinyML (pelatihan/kuantisasi \texttt{i16}, ekspor \texttt{model.rs}, inferensi papan), serta penyusunan laporan LaTeX/gnuplot/TikZ \& dokumentasi (M7--M8). \\
+Khusnul Khuluq Ahmada (2042241001) & Validasi data dan pelatihan Python, kontrak, firmware Rust, MQTT/TLS, OTA, pengujian dan integrasi. \\
+Galen Zahid Wajendra (2042241044) & Penyiapan data/lingkungan, TinyML (pelatihan, kuantisasi, ekspor dan inferensi), kebutuhan uji serta laporan. \\
 \bottomrule
 \end{tabularx}
-\end{table*}
-
-\begin{figure*}[!t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  node distance=5.5mm and 7.5mm,
-  box/.style={draw=black, rounded corners=1.5pt, fill=white, line width=0.65pt,
-              align=center, inner sep=4.5pt, minimum height=11mm},
-  grp/.style={draw=black!80, dashed, rounded corners=2pt, inner sep=5.5pt, line width=0.55pt},
-  arr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, line width=0.7pt, draw=black},
-  biarr/.style={{Stealth[length=2mm,width=1.4mm]}-{Stealth[length=2mm,width=1.4mm]}, line width=0.7pt, draw=black},
-  lbl/.style={font=\sffamily\scriptsize, text=black, inner sep=1.2pt, fill=white}
-]
-
-\node[box, text width=29mm] (d2) {\textbf{Dataset D2 (UCI)}\\13.910 baris, 128 fitur\\SHA-256 \textit{fail-closed}};
-\node[box, text width=29mm, below=of d2] (ml) {\textbf{Pipeline ML Python}\\Praproses, CV B1--B7\\Uji beku B8--B10};
-\node[box, text width=29mm, below=of ml] (q) {\textbf{Kuantisasi \texttt{i16}}\\Ekspor \texttt{model.rs} (2.608 B)\\+ 100 vektor acuan};
-
-\node[box, text width=37mm, right=10mm of d2] (rpl) {\textbf{Sumber \texttt{replay}}\\100 cuplikan D2 tertanam\\\scriptsize(\texttt{D2:batchXX:barisYYYYY})};
-\node[box, text width=37mm, below=of rpl] (inf) {\textbf{TinyML \texttt{no\_std}}\\Inferensi LogReg \texttt{i16}\\Penyangga 536 B, p95 0,10 ms};
-\node[box, text width=37mm, below=of inf] (ota) {\textbf{OTA A/B \& WDT}\\Slot \texttt{ota\_0/1} (3 MiB/slot)\\\texttt{storage} CRC32, \texttt{[OTA-WDT]}};
-
-\node[box, text width=29mm, right=11mm of inf] (brk) {\textbf{EMQX Cloud}\\Serverless MQTT\\TLS 1.3 + SNI (8883)\\CA DigiCert Root\\ACL + LWT \texttt{will}};
-
-\node[box, text width=31mm, right=11mm of rpl, xshift=40mm] (ing) {\textbf{Backend Rust (5C)}\\Validasi V1--V8, dedup\\409, \textit{dead-letter}};
-\node[box, text width=31mm, below=of ing] (db) {\textbf{Azure Cosmos DB}\\\texttt{enose\_db / telemetry}\\Riwayat \& \textit{health}};
-\node[box, text width=31mm, below=of db] (ui) {\textbf{Dashboard \& Server OTA}\\Status D1--D6, grafik 6 gas\\\texttt{ota/offer}, \texttt{ota/chunk}};
-
-\begin{scope}[on background layer]
-  \node[grp, fit=(d2)(ml)(q), label={[font=\sffamily\scriptsize\bfseries]above:Offline ML (Python, 5A)}] (g1) {};
-  \node[grp, fit=(rpl)(inf)(ota), label={[font=\sffamily\scriptsize\bfseries]above:Edge: ESP32-S3 (\texttt{esp-hal}, 5A)}] (g2) {};
-  \node[grp, fit=(brk), label={[font=\sffamily\scriptsize\bfseries]above:Broker MQTT}] (g3) {};
-  \node[grp, fit=(ing)(db)(ui), label={[font=\sffamily\scriptsize\bfseries]above:Platform Cloud (5C Kel 9)}] (g4) {};
-\end{scope}
-
-\draw[arr] (d2) -- (ml);
-\draw[arr] (ml) -- (q);
-\draw[arr] (q.east) -- ++(5mm,0) |- (inf.west);
-\draw[arr] (rpl) -- (inf);
-\draw[arr] (inf) -- node[lbl, right] {skor + latensi} (ota);
-
-\draw[arr] (inf.east) -- node[lbl, above, yshift=1pt] {\scriptsize tel/inf, health} (brk.west);
-\draw[biarr] (ota.east) -| ([xshift=-3mm]brk.south) -- (brk.south);
-\node[lbl, below, yshift=-2pt] at ([xshift=14mm,yshift=-3mm]ota.east) {\scriptsize ota/status, ack $\leftrightarrow$ offer, chunk};
-
-\draw[arr] (brk.east) |- node[lbl, pos=0.22, above, yshift=1pt] {\scriptsize subscribe} (ing.west);
-\draw[arr] (ing) -- (db);
-\draw[arr] (db) -- (ui);
-\draw[arr] (ui.west) -| ([xshift=3mm]brk.south) -- (brk.south);
-\node[lbl, below, yshift=-2pt] at ([xshift=-12mm,yshift=-3mm]ui.west) {\scriptsize push OTA (2048 B)};
-
-\end{tikzpicture}%
-}
-\caption{Blok diagram arsitektur sistem eNose IoT Kelas~5A (Kelompok~8, mode \texttt{replay-only}) yang terintegrasi dengan Broker EMQX Cloud dan Platform Cloud Kelas~5C (Kelompok~9). Skema arsitektur digambar vektor hitam-putih (bukan grafik data hasil uji).}
-\label{gbr:blokdiagram}
-\end{figure*}
-
-\section{Data dan Pembagiannya}
-Himpunan data D2 diunduh langsung dari repositori resmi UCI (DOI \path{10.24432/C5MK6M}, lisensi CC BY 4.0, donatur A. Vergara, diunduh 2026-12-05) \cite{uci_d2_drift}. Pemeriksaan mandiri (\path{tools/buat_kartu_data.py}, \path{data/kartu_data_D2.md}) menghitung \jumlahBarisTotal{} instans, 128 fitur, 6 kelas gas (\textit{etanol, etilena, amonia, asetaldehida, aseton, toluena}), 10 \textit{batch} (B1--B10, bulan ke-1 s.d. ke-36), tanpa baris rusak maupun nilai NaN. Selisih rentang konsentrasi aktual terhadap Tabel~4.3 panduan (misalnya Toluena 1,0--230,0~ppmv aktual vs 10--100~ppmv pada tabel) dicatat eksplisit pada butir K8 kartu data. Keaslian arsip diverifikasi secara \textit{fail-closed} melalui \path{data/checksums.sha256} dan diuji dengan 4 skenario pada \path{tools/uji_checksum.py}.
-
-Untuk mencegah kebocoran data (\textit{data leakage}), pembagian memakai protokol \textbf{Leave-One-Batch-Out arah maju}: \path{batch_latih} = B1--B7 (\jumlahBarisLatih{} baris) dan \path{batch_uji} = B8--B10 (\jumlahBarisUji{} baris). Himpunan uji dibekukan pada \path{hasil/manifes_uji.json} (SHA-256 awal \texttt{\shaManifesPendek...}) dalam \textit{commit} Git tersendiri (\texttt{7cf1c10}) sebelum penyetelan model dimulai. Penskalaan standar (\path{src/praproses.py}) dipasang hanya pada lipatan latih dan dibuktikan lewat uji unit \path{tools/uji_praproses.py}.
-
-\section{Metode}
-Alur lengkap pelatihan model hingga ekspor ke mikrokontroler diringkas pada Gbr.~\ref{gbr:alurml}. Validasi silang bersarang arah maju dijalankan di dalam B1--B7 (lingkar luar B3--B7, lingkar dalam untuk penyetelan hiperparameter) dengan \textit{seed} tetap \texttt{20262027} dan parameter terpusat pada \path{src/konfigurasi.yaml}. Dua model dibandingkan: garis dasar \textbf{Regresi Logistik} (\textit{grid} $C \in \{0{,}01; 0{,}1; 1{,}0; 10{,}0\}$, terpilih $C = 10{,}0$, \texttt{max\_iter} = 1.000) dan kandidat TinyML \textbf{MLP (128--32--6)} (\textit{grid} $\alpha \in \{0{,}05; 0{,}2; 1{,}0; 5{,}0\}$, terpilih $\alpha = 1{,}0$, \texttt{batch\_size} = 128, \texttt{lr} = 0,001, \texttt{max\_iter} = 250; sumber \path{hasil/metrik_P2.json}). Versi pustaka dan kakas utama yang dipakai: \texttt{Python 3.12.10} (\texttt{numpy 2.5.5}, \texttt{scipy 1.18.1}, \texttt{scikit-learn 1.10.0}, \texttt{PyYAML 6.0.4}, \texttt{paho-mqtt 2.2.0}), \texttt{rustc 1.97.0-nightly (+esp)} (\texttt{esp-hal 1.2.3}, \texttt{embedded-tls 0.19.0}, \path{esp-bootloader-esp-idf}~\texttt{0.6.0}), \textit{bootloader} \texttt{ESP-IDF v5.5.1-838-gd66ebb86d2e}, \texttt{espflash 4.5.0}, \texttt{gnuplot 6.0.4}, dan \texttt{MiKTeX 25.12} (\path{hasil/lingkungan.txt}, \path{firmware/Cargo.lock}).
-
-\begin{figure*}[!t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  node distance=5mm and 6mm,
-  box/.style={draw=black, rounded corners=1.5pt, fill=white, line width=0.65pt,
-              align=center, inner sep=4pt, minimum height=10.5mm},
-  arr/.style={-{Stealth[length=2mm,width=1.4mm]}, line width=0.7pt, draw=black}
-]
-\node[box, text width=26mm] (s1) {\textbf{1. Data D2}\\13.910 baris\\SHA-256 valid};
-\node[box, text width=26mm, right=of s1] (s2) {\textbf{2. Split Temporal}\\Latih: B1--B7\\Beku: B8--B10};
-\node[box, text width=28mm, right=of s2] (s3) {\textbf{3. Nested CV}\\B3--B7, \texttt{Scaler}\\hanya di latih};
-\node[box, text width=27mm, right=of s3] (s4) {\textbf{4. Banding Model}\\LogReg vs MLP\\pilih Macro-F1};
-
-\node[box, text width=27mm, below=7mm of s4] (s5) {\textbf{5. Uji Beku}\\Evaluasi B8--B10\\ukur \textit{drift}};
-\node[box, text width=28mm, left=of s5] (s6) {\textbf{6. Gerbang G3}\\\texttt{int8} gagal (0,104)\\\texttt{i16} lulus (0,0007)};
-\node[box, text width=26mm, left=of s6] (s7) {\textbf{7. Ekspor Rust}\\\texttt{model.rs} (2.608 B)\\100 vektor acuan};
-\node[box, text width=26mm, left=of s7] (s8) {\textbf{8. ESP32-S3}\\Uji papan: p95\\100~$\mu$s, 0/100 beda};
-
-\draw[arr] (s1) -- (s2);
-\draw[arr] (s2) -- (s3);
-\draw[arr] (s3) -- (s4);
-\draw[arr] (s4) -- (s5);
-\draw[arr] (s5) -- (s6);
-\draw[arr] (s6) -- (s7);
-\draw[arr] (s7) -- (s8);
-\end{tikzpicture}%
-}
-\caption{Diagram alur metode pelatihan Machine Learning anti-kebocoran, evaluasi \textit{drift}, kuantisasi \texttt{i16}, dan penyematan ke ESP32-S3. Skema alur digambar vektor hitam-putih.}
-\label{gbr:alurml}
-\end{figure*}
-
-Anggaran memori ditetapkan sebelum pelatihan selesai: bobot $\le 32.768$~byte, penyangga kerja $\le 8.192$~byte, waktu inferensi p95 $\le 10,0$~ms, dan ambang selisih skor maksimum papan vs Python $\le 0,05$. Pada Gerbang Mutu G3, kuantisasi awal \texttt{int8} ditolak karena selisih probabilitas maksimum melampaui ambang 0,05 (pada B8--B10 mencapai \qDelapanSelisihMaks{}, \qDelapanBedaLabel{}/4364 beda label). Tanpa menurunkan ambang, kuantisasi diulang dengan \textbf{\texttt{i16} \textit{fixed-point} simetris per kelas} melalui \path{tools/ekspor_bobot.py} ke \path{firmware/src/model.rs}. Sebagai catatan kejujuran metodologi, \textit{commit} awal (\texttt{e8d85cc}) sempat membandingkan \texttt{int8} vs \texttt{i16} pada B8--B10; skrip telah diperbaiki agar keputusan G3 diambil di himpunan pengembangan B1--B7 terlebih dahulu sebelum evaluasi akhir B8--B10 (keputusan tetap identik: \texttt{int8} ditolak, \texttt{i16} lulus).
-
-Arsitektur pembaruan firmware OTA memakai tata letak partisi ganda A/B 3~MiB per slot (\texttt{ota\_0}, \texttt{ota\_1}) dan partisi \texttt{storage} 2~MiB (\path{firmware/partisi.csv}) \cite{espidf_partitions}. Alur 10 keadaan OTA yang diterapkan ditampilkan pada Gbr.~\ref{gbr:otafsm}. Boot produksi bersifat non-destruktif (uji tulis flash dipisahkan di balik \texttt{--features uji-m5m6}). Karena \textit{bootloader} bawaan \texttt{espflash v5.5.1} belum mengaktifkan \texttt{CONFIG\_BOOTLOADER\_APP\_ROLLBACK\_ENABLE=y}, ditambahkan penjaga awal boot \texttt{[OTA-WDT]} di \path{firmware/src/main.rs} yang menandai \texttt{otadata = Invalid} bila \texttt{pending\_verify \&\& reset == "watchdog"}.
-
-\begin{figure*}[!t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  font=\sffamily\scriptsize,
-  node distance=7mm and 11mm,
-  st/.style={draw=black, rounded corners=1.5pt, fill=white, line width=0.6pt,
-             align=center, inner sep=3.5pt, minimum width=20mm, minimum height=7.5mm},
-  arr/.style={-{Stealth[length=1.9mm,width=1.3mm]}, line width=0.65pt, draw=black},
-  lbl/.style={font=\sffamily\tiny, fill=white, inner sep=1pt}
-]
-\node[st] (idle) {\textbf{IDLE}};
-\node[st, right=of idle] (off) {\textbf{OFFERED}};
-\node[st, right=of off] (dl) {\textbf{DOWNLOADING}};
-\node[st, right=of dl] (ver) {\textbf{VERIFYING}};
-\node[st, right=of ver] (rdy) {\textbf{READY\_TO\_BOOT}};
-\node[st, below=9mm of rdy] (reb) {\textbf{REBOOTING}};
-\node[st, left=of reb] (sel) {\textbf{SELF\_TEST}};
-\node[st, below=9mm of off] (fail) {\textbf{FAILED}};
-\node[st, below=9mm of sel] (rb) {\textbf{ROLLED\_BACK}};
-\node[st, left=of rb] (cnf) {\textbf{CONFIRMED}};
-
-\draw[arr] (idle) -- node[lbl, above] {offer sah} (off);
-\draw[arr] (off) -- (dl);
-\draw[arr] (dl) -- (ver);
-\draw[arr] (ver) -- (rdy);
-\draw[arr] (rdy) -- (reb);
-\draw[arr] (reb) -- (sel);
-\draw[arr] (sel.south west) -- ++(-2.5mm,-2.5mm) -| node[lbl, pos=0.25, above] {3-butir OK} (cnf.north);
-\draw[arr] (cnf.west) -| ([xshift=2mm]idle.south);
-
-\draw[arr] (off) -- (fail);
-\draw[arr] (dl.south) |- node[lbl, pos=0.75, above] {timeout} ([yshift=1.5mm]fail.east);
-\draw[arr] (ver.south west) |- node[lbl, pos=0.75, below] {hash salah} ([yshift=-1.5mm]fail.east);
-\draw[arr] (fail.west) -| ([xshift=-2mm]idle.south);
-
-\draw[arr] (sel) -- node[lbl, right] {gagal / WDT} (rb);
-\draw[arr] (rb.south) -- ++(0,-3.5mm) -| node[lbl, pos=0.25, below] {kembali slot lama} ([xshift=-4mm]idle.south);
-\end{tikzpicture}%
-}
-\caption{Diagram mesin keadaan klien OTA A/B (10 keadaan) dengan jalur gagal sebelum boot (\texttt{FAILED}) dan sesudah boot (\texttt{ROLLED\_BACK}). Skema digambar vektor hitam-putih.}
-\label{gbr:otafsm}
-\end{figure*}
-
-\section{Hasil}
-Pada lingkar luar CV bersarang (B3--B7; \texttt{toluena} absen pada B3--B5 sehingga Macro-F1 dihitung atas kelas hadir), Regresi Logistik memperoleh Macro-F1 \cvLogregF{} $\pm$ \cvLogregSd{} (Balanced Acc \cvLogregBal{}) dibandingkan MLP \cvMlpF{} $\pm$ \cvMlpSd{} (Balanced Acc \cvMlpBal{}). Karena sebaran bertumpang tindih dan Regresi Logistik unggul tipis tanpa mengintip B8--B10, Regresi Logistik dipilih sebagai model utama yang diekspor (\ukuranBobotByte{}~byte bobot+skaler, \penyanggaKerjaByte{}~byte penyangga kerja).
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.90\columnwidth]{gbr/skor_per_lipatan.pdf}
-\caption{Macro-F1 dan \textit{balanced accuracy} per lipatan validasi silang arah maju (B3--B7). Sumber data: \texttt{dat/skor\_per\_lipatan.dat}; skrip: \texttt{gnuplot/skor\_per\_lipatan.gp}.}
-\label{gbr:skorlipatan}
-\end{figure}
-
-\begingroup
-\renewenvironment{table}[1][]{\begin{table*}[!t]}{\end{table*}}
-\input{tabel_per_lipatan}
-\endgroup
-
-Pada himpunan uji beku B8--B10, pergeseran sensor (\textit{drift}) terlihat jelas seiring bertambahnya jarak waktu dari B7 (Gbr.~\ref{gbr:jarakbatch}): Macro-F1 Regresi Logistik turun dari \ujiBdelapanLogregF{} (B8, +1,5~bulan) menjadi \ujiBsembilanLogregF{} (B9, +6,0~bulan) dan \ujiBsepuluhLogregF{} (B10, +15,0~bulan), sementara MLP pembanding mencapai \ujiBdelapanMlpF{}, \ujiBsembilanMlpF{}, dan \ujiBsepuluhMlpF{}. Gabungan B8--B10 Regresi Logistik menghasilkan Macro-F1 \ujiGabLogregF{} dan Balanced Acc \ujiGabLogregBal{} (\path{hasil/matriks_kerancuan.csv}).
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.90\columnwidth]{gbr/skor_jarak_batch.pdf}
-\caption{Penurunan Macro-F1 pada himpunan uji beku B8--B10 terhadap jarak bulan dari B7. Sumber data: \texttt{dat/skor\_jarak\_batch.dat}; skrip: \texttt{gnuplot/skor\_jarak\_batch.gp}.}
-\label{gbr:jarakbatch}
-\end{figure}
-
-\begingroup\setlength{\tabcolsep}{4pt}\footnotesize
-\input{tabel_per_kelas}
-\endgroup
-
-\begingroup\setlength{\tabcolsep}{3pt}\scriptsize
-\input{tabel_matriks_kerancuan}
-\endgroup
-
-Tabel~\ref{tbl:kuantisasi} merangkum dampak kuantisasi dan pengujian langsung di ESP32-S3 (CPU 240~MHz, \textit{cache} panas, 100 vektor acuan termasuk kasus ekstrem dan kelas terjarang, 1.000 pengulangan waktu inferensi). Distribusi waktu inferensi disajikan pada Gbr.~\ref{gbr:waktucdf}. Perlu ditegaskan bahwa \papanBedaLabel{}/100 beda label menyatakan kesetaraan keluaran Rust vs Python~\texttt{f32}, sedangkan akurasi terhadap label gas asli D2 pada 100 vektor acuan adalah 73/100.
-
-\begin{table}[!htbp]
-\centering
-\setlength{\tabcolsep}{1.6pt}\scriptsize
-\caption{Perbandingan Kinerja dan Sumber Daya Python \texttt{f32}, Simulasi \texttt{i16}, dan Papan ESP32-S3}
-\label{tbl:kuantisasi}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-\textbf{Besaran} & \textbf{Py f32} & \textbf{Sim i16} & \textbf{Papan} & \textbf{Sumber} \\
-\midrule
-Macro-F1 (B8--B10) & \ujiGabLogregF{} & \ujiGabLogregF{} & --- & \path{kuantisasi_simulasi.json} \\
-Bobot+skaler (B) & --- & \ukuranBobotByte{} & \ukuranBobotByte{} & \path{ekspor_bobot.py} \\
-Penyangga kerja (B) & --- & \penyanggaKerjaByte{} & \penyanggaKerjaByte{} & \path{ekspor_bobot.py} \\
-Inferensi p95 (ms) & --- & --- & \latensiPsembilanlimaMs{} & \path{ringkasan_m4.json} \\
-Selisih maks. & --- & \qEnambelasSelisihMaks{} & \papanSelisihMaks{} & \path{uji_acuan_papan.csv} \\
-Beda label vs f32 & --- & \qEnambelasBedaLabel{}/4364 & \papanBedaLabel{}/100 & \path{uji_acuan_papan.csv} \\
-\bottomrule
-\end{tabular}
+\source{\ev{README.md}{README.md}, pembagian kerja repositori.}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.90\columnwidth]{gbr/waktu_inferensi_cdf.pdf}
-\caption{CDF empiris waktu inferensi di ESP32-S3 ($n=1000$, 240~MHz, \textit{cache} panas; median \latensiMedianUs{}~$\mu$s, p95 \latensiPsembilanlimaUs{}~$\mu$s, maks \latensiMaksUs{}~$\mu$s). Sumbu $x$ dipotong pada rentang 95--130~$\mu$s untuk keterbacaan. Sumber data: \texttt{dat/waktu\_inferensi\_cdf.dat}; skrip: \texttt{gnuplot/waktu\_inferensi\_cdf.gp}.}
-\label{gbr:waktucdf}
+\begin{tikzpicture}[font=\sffamily\footnotesize,node distance=5mm and 8mm,
+bx/.style={draw=black!75,rounded corners=1.5pt,fill=white,align=center,inner sep=4pt,minimum height=10mm},
+ar/.style={-{Stealth[length=2mm]},line width=.65pt},
+bi/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},line width=.65pt},
+group/.style={draw=black!60,dashed,rounded corners=2pt,inner sep=5pt},
+lab/.style={font=\sffamily\scriptsize,fill=white,inner sep=1pt}]
+\node[bx,text width=29mm] (d) {\textbf{Dataset D2}\\6 gas, 128 fitur};
+\node[bx,text width=29mm,below=of d] (p) {\textbf{Python}\\Pelatihan dan validasi};
+\node[bx,text width=29mm,below=of p] (e) {\textbf{Ekspor model}\\Bobot i16 + vektor};
+\node[bx,text width=35mm,right=12mm of d] (r) {\textbf{Replay}\\100 vektor historis};
+\node[bx,text width=35mm,below=of r] (i) {\textbf{Inferensi Rust}\\Standardisasi, softmax};
+\node[bx,text width=35mm,below=of i] (t) {\textbf{MQTT dan klien OTA}\\Wi-Fi, TLS, A/B};
+\node[bx,text width=26mm,right=12mm of i] (b) {\textbf{EMQX Cloud}\\Broker MQTT};
+\node[bx,text width=31mm,right=12mm of b] (back) {\textbf{Backend 5C}\\Ingestion + server OTA};
+\node[bx,text width=31mm,above=of back] (db) {\textbf{Cosmos DB}\\Penyimpanan data};
+\node[bx,text width=31mm,below=of back] (dash) {\textbf{Dasbor 5C}\\Monitor + kampanye};
+\draw[ar] (d)--(p); \draw[ar] (p)--(e);
+\draw[ar] (e.east)--++(6mm,0)|-(i.west); \draw[ar] (d.east)--(r.west);
+\draw[ar] (r)--(i); \draw[ar] (i)--(t);
+\draw[bi] (t.east)-|node[lab,pos=.25,below]{telemetri/OTA}(b.south);
+\draw[bi] (b)--(back); \draw[ar] (back)--(db); \draw[bi] (back)--(dash);
+\begin{scope}[on background layer]
+\node[group,fit=(d)(p)(e),label={[font=\sffamily\scriptsize\bfseries]above:Komputer -- 5A}] {};
+\node[group,fit=(r)(i)(t),label={[font=\sffamily\scriptsize\bfseries]above:ESP32-S3 -- 5A}] {};
+\node[group,fit=(db)(back)(dash),label={[font=\sffamily\scriptsize\bfseries]above:Platform -- 5C}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Arsitektur sistem sisi tepi, broker, dan platform. Data inferensi berasal dari replay D2; jalur balik OTA berasal dari server 5C. Skema berdasarkan kontrak MQTT/OTA dan firmware pada repositori \cite{repo}.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Perangkat dan aliran data}
+Gbr.~\ref{fig:arch} memperlihatkan komponen sistem. Data diolah secara offline pada komputer dan parameter model diekspor ke firmware; pada saat perangkat berjalan, masukan diambil dari cuplikan holdout yang tersimpan dalam flash. Inferensi dilakukan secara lokal sehingga pengenalan kelas tidak memerlukan permintaan prediksi ke cloud. Platform menerima hasil inferensi dan data kesehatan perangkat, sedangkan broker menyampaikan manifest serta potongan firmware dari server OTA menuju klien 5A.
+
+Firmware menggunakan jalur A Embedded Rust \texttt{no\_std}, \texttt{esp-hal} dan ekosistem Embassy untuk eksekusi asinkron \cite{esphal_docs}. Ringkasan perangkat dan lingkungan pada Tabel~\ref{tab:device} bersumber dari log boot, manifest firmware, dan berkas versi. SRAM pada lembar data adalah kapasitas internal chip, bukan kapasitas heap bebas aplikasi.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.66\columnwidth]{gbr/esp32-s3-reference.png}
+\caption{Ilustrasi referensi resmi keluarga ESP32-S3-DevKitC-1 v1.1 dengan modul ESP32-S3-WROOM-1. Sumber: Espressif Systems, \textit{User Guide} \cite{espdevkit}.}
+\label{fig:espdevkit}
+\end{figure}
+Papan pada ilustrasi merupakan referensi resmi keluarga ESP32-S3; tipe devkit dan revisi fisik unit yang dipakai tidak ditetapkan dari foto tersebut. Log serial mengidentifikasi chip ESP32-S3 revisi v0.2 dan flash 16 MB.
+
+\begin{table}[!t]
+\caption{Konfigurasi perangkat dan lingkungan}
+\label{tab:device}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Komponen & Konfigurasi \\
+\midrule
+SoC / flash & ESP32-S3 rev. v0.2; 16 MB \\
+CPU / SRAM & 240 MHz (uji M4); 512 KB SRAM internal menurut datasheet \cite{esp32s3_datasheet} \\
+Firmware & Rust \texttt{no\_std}; esp-hal 1.2.3; esp-rtos 0.4.0; Embassy \\
+Transport & Wi-Fi, MQTT 3.1.1, TLS 1.3 (8883) \\
+Platform & EMQX Cloud; Azure Cosmos DB (5C) \\
+Pelatihan & Python 3.12.10; NumPy 2.5.5; scikit-learn 1.10.0 \\
+Kakas & rustc 1.97.0-nightly (+esp); espflash 4.5.0; gnuplot 6.0.4 \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/lingkungan.txt}{lingkungan.txt}, \ev{firmware/Cargo.toml}{Cargo.toml}, \ev{firmware/Cargo.lock}{Cargo.lock}, \ev{hasil/uji_fisik_tls_mqtt_pasca_audit.log}{log boot/TLS}.}
+\end{table}
+
+\section{Data dan Metode Klasifikasi P2}
+\subsection{Karakteristik dan verifikasi dataset}
+D2 adalah \textit{Gas Sensor Array Drift Dataset at Different Concentrations} dari UCI Machine Learning Repository (DOI: 10.24432/C5MK6M; CC BY 4.0) \cite{uci_d2_drift}. Data mencakup pengukuran larik 16 sensor; delapan fitur per sensor membentuk 128 fitur numerik. Target P2 adalah enam label gas, bukan estimasi konsentrasi. Setiap baris memuat kelas, konsentrasi (ppmv), dan 128 fitur dalam format libsvm. Nomor batch merepresentasikan periode pengukuran, bukan satu batch untuk satu jenis gas atau campuran gas.
+
+Inspeksi arsip mencatat \JumlahData{} baris, dengan nol baris rusak dan nol nilai NaN/Inf. Distribusi kelas dan konsentrasi yang dihitung dari data ditampilkan pada Tabel~\ref{tab:kelas}. Rentang pengukuran aktual digunakan apa adanya. Sebagai contoh, rentang toluena 1--230 ppmv berbeda dari 10--100 ppmv pada Tabel 4.3 panduan. Jumlah baris dan fitur sesuai metadata, sedangkan rentang konsentrasi diambil dari inspeksi arsip, sebagaimana dicatat pada kartu data K8. Amonia adalah kelas dengan jumlah paling kecil, sedangkan aseton paling banyak; karena ukuran kelas berbeda, metrik makro digunakan selain akurasi.
+
+\begin{table}[!t]
+\caption{Distribusi kelas dan rentang konsentrasi D2}
+\label{tab:kelas}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l r Y@{}}
+\toprule
+Gas & Jumlah & Rentang (ppmv) \\
+\midrule
+\RowsKelas
+\midrule
+Total & \JumlahData{} & \\
+\bottomrule
+\end{tabularx}
+\source{\ev{data/kartu_data_D2.md}{kartu data D2} dan \ev{hasil/ringkasan_inspeksi_data.json}{ringkasan inspeksi}.}
+\end{table}
+
+\subsection{Pembagian temporal}
+Data asli diverifikasi melalui SHA-256 dan identitas baris dipertahankan dalam format D2:batch:baris. Empat skenario uji checksum meliputi arsip valid, hash berbeda, berkas checksum hilang dan entri arsip hilang, dengan hasil sesuai perilaku fail-closed yang tercatat pada \ev{hasil/matriks_pengujian_5A.csv}{T-DAT-01}. Manifes uji dibekukan sebelum penyetelan model (commit \texttt{7cf1c10} sebelum \texttt{c6a66e8}); berisi daftar batch, jumlah data, hash arsip, dan hash daftar ID uji. Tabel~\ref{tab:batch} menunjukkan pembagian lengkap. Pengembangan model menggunakan B1--B7 (\JumlahLatih{} data) dan evaluasi akhir menggunakan B8--B10 (\JumlahUji{} data). Pemisahan berdasarkan waktu mempertahankan simulasi penerapan model yang dilatih pada periode terdahulu untuk data dari periode berikutnya.
+
+\begin{table}[!t]
+\caption{Pembagian dataset menurut batch dan periode}
+\label{tab:batch}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}llrY@{}}
+\toprule
+Batch & Bulan & Jumlah & Peran \\
+\midrule
+\RowsBatch
+\midrule
+B1--B7 & 1--21 & \JumlahLatih{} & Latih/validasi \\
+B8--B10 & 22--36 & \JumlahUji{} & Holdout \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/manifes_uji.json}{manifes uji}, \ev{src/muat.py}{muat.py}, \ev{hasil/ringkasan_inspeksi_data.json}{inspeksi data}.}
+\end{table}
+
+\subsection{Validasi dan prapemrosesan}
+Validasi bersarang arah maju (\textit{nested forward cross-validation}) dilakukan dalam B1--B7. Lingkar luar menggunakan lima lipatan dengan data validasi B3, B4, B5, B6, lalu B7. Pada tiap lipatan, batch sebelumnya digunakan sebagai data latih. Lingkar dalam hanya memakai batch yang tersedia di lingkar luar untuk memilih hiperparameter dengan rerata Macro-F1. Sebagai ilustrasi, pada lipatan luar B4, tuning menggunakan B1 untuk validasi B2 dan B1--B2 untuk validasi B3. Model kemudian dilatih pada B1--B3 dan dinilai pada B4. Pola ini mencegah data masa depan digunakan untuk penyetelan model.
+\begin{figure}[!t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}l*{10}{c}@{}}
+\toprule
+Fold & B1&B2&B3&B4&B5&B6&B7&B8&B9&B10\\
+\midrule
+1 & \good{L}&\good{L}&\val{V}&--&--&--&--&\test{H}&\test{H}&\test{H}\\
+2 & \good{L}&\good{L}&\good{L}&\val{V}&--&--&--&\test{H}&\test{H}&\test{H}\\
+3 & \good{L}&\good{L}&\good{L}&\good{L}&\val{V}&--&--&\test{H}&\test{H}&\test{H}\\
+4 & \good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\val{V}&--&\test{H}&\test{H}&\test{H}\\
+5 & \good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\val{V}&\test{H}&\test{H}&\test{H}\\
+\midrule
+Final & \good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\good{L}&\test{H}&\test{H}&\test{H}\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\footnotesize L = data latih; V = validasi luar; H = holdout.}
+\caption{Skema validasi bersarang arah maju. Lingkar dalam melakukan tuning hanya pada blok L masing-masing fold. Sumber: \ev{src/latih.py}{latih.py} dan manifes uji.}
+\label{fig:cv}
+\end{figure}
+Gbr.~\ref{fig:cv} memetakan seluruh lipatan. Standardisasi fitur dilakukan oleh \texttt{PenskalaStandar}:
+\begin{equation}
+z_j=\frac{x_j-\mu_j}{\sigma_j},\quad j=1,\ldots,128.
+\label{eq:std}
+\end{equation}
+Parameter $\mu_j$ dan $\sigma_j$ dihitung hanya dari data latih masing-masing lipatan. Skala yang lebih kecil dari $10^{-8}$ diganti satu untuk menghindari pembagian oleh nilai nyaris nol. Parameter disimpan sebagai \texttt{float32}, kemudian digunakan tanpa fitting ulang pada data validasi/holdout. Uji unit prapemrosesan pada repositori menguji invariansi statistik latih ketika data evaluasi diubah.
+
+\subsection{Model dan metrik evaluasi}
+Regresi Logistik multikelas merupakan model linear teratur dengan konfigurasi \texttt{class\_weight=balanced}. Grid parameter $C$ adalah $\{0{,}01;\,0{,}1;\,1;\,10\}$. Sebagai pembanding, MLP terdiri atas masukan 128 fitur, satu hidden layer 32 neuron dan keluaran enam kelas, aktivasi ReLU, optimizer Adam, batch size 128, learning rate 0,001, dan grid regularisasi $\alpha=\{0{,}05;\,0{,}2;\,1;\,5\}$. Batas iterasi Regresi Logistik dan MLP berturut-turut 1.000 dan 250. Seed pelatihan adalah 20262027.
+
+Untuk tiap kelas, presisi $P=TP/(TP+FP)$, recall $R=TP/(TP+FN)$, dan F1 $=2PR/(P+R)$. Macro-F1 merupakan rerata F1 kelas yang hadir dalam label aktual, sedangkan balanced accuracy merupakan rerata recall. Akurasi adalah jumlah prediksi benar dibagi jumlah sampel. Toluena tidak hadir pada B3--B5 sehingga Macro-F1 fold tersebut dihitung terhadap lima kelas yang hadir; matriks kerancuan tetap mempertahankan enam kelas. Model utama dipilih dari rerata Macro-F1 lingkar luar. Setelah pemilihan jenis model, parameter terbaik final dipilih dengan lingkar dalam pada seluruh B1--B7 dan kedua model dilatih ulang pada data pengembangan. B8--B10 dipakai untuk pengukuran akhir, bukan pemilihan jenis model.
+
+\section{Implementasi TinyML dan Firmware}
+\subsection{Ekspor dan kuantisasi}
+Gbr.~\ref{fig:flow} membedakan keputusan model, kuantisasi, dan evaluasi holdout. Bobot model linear diekspor dari Python menjadi array Rust. Skema kuantisasi dipilih dengan batas maksimum selisih skor $0{,}05$, anggaran parameter 32.768 byte, estimasi penyangga 8.192 byte, dan latensi p95 10 ms. Versi awal melakukan perbandingan kuantisasi pada holdout (commit \texttt{e8d85cc}). Skrip ekspor kemudian dikoreksi untuk mengambil keputusan skema berdasarkan B1--B7 terlebih dahulu; skema terpilih tetap i16. Oleh sebab itu, evaluasi B8--B10 pada perbandingan kuantisasi tidak dapat ditafsirkan sebagai holdout yang benar-benar belum pernah diinspeksi selama seluruh riwayat pengembangan.
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize,node distance=5mm and 7mm,
+bx/.style={draw=black!75,rounded corners=1.5pt,fill=white,align=center,text width=34mm,minimum height=11mm,inner sep=4pt},
+ar/.style={-{Stealth[length=2mm]},line width=.65pt}]
+\node[bx] (s1) {\textbf{D2 dan split}\\B1--B7 / B8--B10};
+\node[bx,right=of s1] (s2) {\textbf{CV bersarang}\\Tuning dalam, nilai luar};
+\node[bx,right=of s2] (s3) {\textbf{Pilih LogReg}\\Rerata Macro-F1 CV};
+\node[bx,right=of s3] (s4) {\textbf{Latih final}\\B1--B7, skaler latih};
+\node[bx,below=of s4] (s5) {\textbf{Seleksi kuantisasi}\\int8 vs i16 pada B1--B7};
+\node[bx,left=of s5] (s6) {\textbf{Evaluasi holdout}\\B8--B10; drift dan skor};
+\node[bx,left=of s6] (s7) {\textbf{Ekspor Rust}\\model.rs + 100 vektor};
+\node[bx,left=of s7] (s8) {\textbf{Uji ESP32-S3}\\Acuan, latensi, replay};
+\draw[ar] (s1)--(s2);\draw[ar] (s2)--(s3);\draw[ar] (s3)--(s4);\draw[ar] (s4)--(s5);
+\draw[ar] (s5)--(s6);\draw[ar] (s6)--(s7);\draw[ar] (s7)--(s8);
+\end{tikzpicture}
+\caption{Alur prosedur pemodelan dan deployment yang telah dikoreksi: pemilihan skema kuantisasi pada data pengembangan sebelum evaluasi holdout dalam skrip ekspor. Sumber: \ev{src/latih.py}{latih.py}, \ev{tools/ekspor_bobot.py}{ekspor\_bobot.py}.}
+\label{fig:flow}
+\end{figure*}
+
+Bobot menggunakan kuantisasi simetris per kelas. Jika $w_{cj}$ adalah bobot kelas $c$ untuk fitur $j$, skala kelas $s_c$ diperoleh dari nilai absolut bobot terbesar dibagi rentang integer simetris. Nilai integer $q_{cj}$ dihasilkan melalui pembulatan $w_{cj}/s_c$ dan pembatasan ke rentang tipe data. Firmware tidak mengkuantisasi input menjadi integer; pada inferensi, bobot i16 dikonversi menjadi \texttt{f32} dan digunakan dalam akumulasi:
+\begin{equation}
+\ell_c=b_c+s_c\sum_{j=1}^{128} z_j q_{cj},\quad c=1,\ldots,6.
+\end{equation}
+Softmax dihitung secara stabil dengan pengurangan logit maksimum $m=\max_c\ell_c$:
+\begin{equation}
+p_c=\frac{\exp(\ell_c-m)}{\sum_{k=1}^{6}\exp(\ell_k-m)},\qquad
+\hat{y}=\arg\max_c p_c .
+\end{equation}
+Dengan demikian keluaran adalah indeks kelas dan enam skor yang ternormalisasi. Skor softmax tidak otomatis merupakan probabilitas terkalibrasi.
+
+Parameter model terdiri atas 768 bobot i16 (1.536 byte), enam skala bobot dan enam bias f32 (48 byte), serta dua vektor standardisasi f32 masing-masing 128 nilai (1.024 byte), total \BobotByte{} byte. Estimasi penyangga kerja menurut skrip ekspor adalah \BufferByte{} byte ($128\times4+6\times4$); nilai ini bukan pengukuran stack, heap, atau keseluruhan pemakaian RAM firmware. Model ID adalah \texttt{P2-logreg-128x6-v1}. Ekspor menyimpan hash model dan parameter untuk melacak versi artefak.
+
+\subsection{Akuisisi replay dan modul firmware}
+Cuplikan holdout sebanyak 100 vektor (termasuk kasus ekstrem dan kelas terjarang) ditanamkan dengan identitas sumber dan label asli. Modul akuisisi mengembalikan ID, label asli, dan fitur; label asli digunakan untuk evaluasi, tidak sebagai input inferensi. Saat semua cuplikan selesai, indeks diulang sehingga replay dapat berjalan kontinu. Mode \texttt{replay} dengan \texttt{synthetic:false} berarti fitur berasal dari data pengukuran historis, bukan bahwa sensor langsung terhubung. Gbr.~\ref{fig:inf} menampilkan aliran komputasi di papan.
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\sffamily\footnotesize,node distance=4mm,
+bx/.style={draw=black!75,rounded corners=1.5pt,fill=white,align=center,text width=54mm,minimum height=8mm,inner sep=3pt},
+ar/.style={-{Stealth[length=2mm]},line width=.65pt}]
+\node[bx] (a) {\textbf{Replay: 128 fitur f32}\\ID baris asli D2};
+\node[bx,below=of a] (z) {\textbf{Standardisasi f32}\\$(x-\mu)/\sigma$};
+\node[bx,below=of z] (w) {\textbf{Dot-product + bias}\\bobot i16, akumulasi f32};
+\node[bx,below=of w] (p) {\textbf{Softmax + argmax}\\6 skor dan label};
+\node[bx,below=of p] (o) {\textbf{Payload JSON / MQTT}\\label, skor, ID sumber, latensi};
+\draw[ar](a)--(z);\draw[ar](z)--(w);\draw[ar](w)--(p);\draw[ar](p)--(o);
+\end{tikzpicture}
+\caption{Alur inferensi pada ESP32-S3. Sumber: \ev{firmware/src/akuisisi.rs}{akuisisi.rs}, \ev{firmware/src/inferensi.rs}{inferensi.rs}, \ev{firmware/src/jaringan.rs}{jaringan.rs}.}
+\label{fig:inf}
 \end{figure}
 
-\begin{figure}[!htbp]
+Modul \texttt{model.rs} memuat parameter terlatih; \texttt{inferensi.rs} melakukan komputasi tanpa jaringan; \texttt{akuisisi.rs} menyediakan fitur replay; \texttt{telemetri.rs} membentuk payload dan identitas pesan; \texttt{jaringan.rs} menangani Wi-Fi, MQTT/TLS dan loop inferensi; \texttt{ota.rs} mengelola pembaruan; \texttt{main.rs} menginisialisasi perangkat, mode uji, dan guard watchdog. Fitur build pengujian M4, M5/M6, kegagalan self-test dan watchdog dipisahkan dari build operasional.
+
+\subsection{Komunikasi MQTT}
+MQTT menggunakan pola publish/subscribe \cite{mqtt311}. Implementasi paket CONNECT menggunakan level protokol 0x04, yaitu MQTT 3.1.1, bukan versi 5.0. Broker EMQX Cloud menerima paket TLS 1.3 melalui port 8883; firmware memverifikasi rantai sertifikat CA DigiCert Global Root CA dan nama host. Perangkat menggunakan autentikasi serta last will and testament (LWT). Topik utama tercantum pada Tabel~\ref{tab:topic}; prefiks semua topik adalah \texttt{iot5/kel08/g08-b01/}.
+\begin{table}[!t]
+\caption{Topik MQTT utama menurut kontrak v1.0}
+\label{tab:topic}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lccY@{}}
+\toprule
+Subtopik & Penerbit & QoS & Informasi \\
+\midrule
+telemetry/inference & 5A & 1 & Label, skor, ID cuplikan, latensi \\
+telemetry/health & 5A & 1 & Heap, RSSI, reset, reconnect \\
+state/online & 5A & 1 & Online/offline dan LWT; retained \\
+ota/offer & 5C & 1 & Manifest firmware \\
+ota/chunk & 5C & 1 & Potongan firmware dan hash \\
+ota/status & 5A & 1 & Keadaan kampanye \\
+ota/ack & 5A & 1 & Pengakuan potongan \\
+\bottomrule
+\end{tabularx}
+\source{\ev{kontrak/kontrak_mqtt_v1.0.md}{kontrak MQTT v1.0}.}
+\end{table}
+Inferensi diterbitkan dengan pembatas laju sekitar satu pesan per detik, dan health pada setiap 30 inferensi selama demo. Payload mencakup \texttt{msg\_id} yang menggabungkan ID perangkat, boot ID, kategori, serta nomor urut. QoS 1 memberi jaminan pengiriman minimal sekali pada pertukaran MQTT; paket dapat duplikat. PUBACK menunjukkan pengakuan broker terhadap publish dan bukan bukti bahwa satu baris telah disimpan permanen oleh database. Backend 5C melakukan deduplikasi berdasarkan identitas pesan.
+
+Jam perangkat tidak disinkronkan menggunakan SNTP; \texttt{ts\_sync:false} menunjukkan waktu perangkat yang tidak valid dan platform menggunakan waktu terima server ketika diperlukan. Verifikasi TLS menggunakan \texttt{NoClock}, sehingga validitas tanggal sertifikat tidak diperiksa; mekanisme rantai CA dan nama host tetap digunakan. Batas ini penting untuk menginterpretasikan timestamp pengujian.
+
+\subsection{Pembaruan firmware OTA A/B}
+Tata letak flash mengalokasikan dua slot aplikasi sebesar 3 MiB (\texttt{ota\_0} dan \texttt{ota\_1}), dengan storage 2 MiB; tabel partisi mengikuti struktur OTA ESP-IDF \cite{espidf_partitions}. Saat slot A aktif, citra baru ditulis ke slot B dan sebaliknya. Manifest berisi identitas kampanye, versi, jumlah potongan, ukuran firmware dan SHA-256. Setiap potongan 2.048 byte diverifikasi hash-nya, ditulis pada offset sesuai urutan, dan duplikasi ditangani melalui bitmap. Setelah citra lengkap dan SHA-256 keseluruhan cocok, slot baru diaktifkan untuk reboot dalam keadaan pending verify. Self-test memeriksa kesehatan perangkat/partisi dan replay, inferensi terhadap vektor acuan, serta komunikasi MQTT. Jika pengecekan tidak terpenuhi, perangkat kembali ke slot yang valid sebelumnya.
+
+\begin{figure}[!t]
+\centering\footnotesize
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+bx/.style={draw=black!75,rounded corners=1.2pt,minimum height=9mm,text width=22mm,align=center,inner sep=2pt}]
+\node[bx,fill=navy!12] (a) {\textbf{OTA A}\\0x20000\\3 MiB};
+\node[bx,fill=forest!12,right=3mm of a] (b) {\textbf{OTA B}\\0x320000\\3 MiB};
+\node[bx,fill=black!8,right=3mm of b] (s) {\textbf{Storage}\\0x620000\\2 MiB};
+\draw[<->,>=Stealth] ([yshift=-2mm]a.south)--node[below]{tukar slot}([yshift=-2mm]b.south);
+\end{tikzpicture}
+\caption{Partisi aplikasi A/B dan storage pada flash ESP32-S3. Sumber: \ev{firmware/partisi.csv}{partisi.csv}.}
+\label{fig:part}
+\end{figure}
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.90\columnwidth]{gbr/ota_timeline.pdf}
-\caption{Urutan transisi keadaan uji lokal klien OTA (T-OTA-01 s.d. T-OTA-07) di ESP32-S3. Sumber data: \texttt{dat/ota\_timeline.dat}; skrip: \texttt{gnuplot/ota\_timeline.gp}.}
-\label{gbr:otatimeline}
+\begin{tikzpicture}[font=\sffamily\scriptsize,node distance=5mm and 8mm,
+st/.style={draw=black!75,rounded corners=1.4pt,fill=white,align=center,minimum height=7.7mm,minimum width=23mm,inner sep=3pt},
+ar/.style={-{Stealth[length=1.8mm]},line width=.65pt},
+lab/.style={font=\sffamily\scriptsize,fill=white,inner sep=1pt}]
+\node[st] (a) {IDLE};
+\node[st,right=of a] (b) {OFFERED};
+\node[st,right=of b] (c) {DOWNLOADING};
+\node[st,right=of c] (d) {VERIFYING};
+\node[st,right=of d] (e) {READY\_TO\_BOOT};
+\node[st,below=10mm of e] (f) {REBOOTING};
+\node[st,left=of f] (g) {SELF\_TEST};
+\node[st,left=of g,fill=forest!10] (h) {CONFIRMED};
+\node[st,below=10mm of b,fill=brick!8] (j) {FAILED};
+\node[st,below=of g,fill=tan!12] (k) {ROLLED\_BACK};
+\draw[ar](a)--(b);\draw[ar](b)--(c);\draw[ar](c)--(d);\draw[ar](d)--(e);\draw[ar](e)--(f);\draw[ar](f)--(g);
+\draw[ar](g)--node[lab,above]{self-test sesuai}(h);
+\draw[ar](b)--(j);
+\draw[ar](c.south)--++(0,-2mm)-|node[lab,pos=.3,above]{unduhan}(j.north east);
+\draw[ar](d.south)--++(0,-4mm)-|node[lab,pos=.27,above]{hash}(j.east);
+\draw[ar](g)--node[lab,right]{gagal}(k);
+\draw[ar](j.west)-|(a.south);
+\draw[ar](h.south)--++(0,-4mm)-|([xshift=3mm]a.south);
+\draw[ar](k.south)--++(0,-3.5mm)-|node[lab,pos=.25,below]{slot lama}([xshift=-3mm]a.south);
+\end{tikzpicture}
+\caption{Mesin keadaan konseptual klien OTA A/B. Kegagalan sebelum aktivasi tidak mengganti slot aktif; kegagalan verifikasi setelah boot memicu pemulihan. Sumber: \ev{firmware/src/ota.rs}{ota.rs}, \ev{kontrak/kontrak_ota_v1.0.md}{kontrak OTA}.}
+\label{fig:fsm}
+\end{figure*}
+Gbr.~\ref{fig:part} dan \ref{fig:fsm} memperlihatkan alokasi serta alur keadaan. Bootloader bawaan tidak mengaktifkan \texttt{CONFIG\_BOOTLOADER\_APP\_ROLLBACK\_ENABLE}; karena itu \texttt{main.rs} menyediakan penjaga awal boot. Jika watchdog mereset perangkat ketika citra masih pending verify, penjaga menandai metadata citra invalid lalu mereset agar bootloader memilih slot valid terdahulu. Mekanisme ini dibedakan dari rollback native bootloader. Metadata build mencatat bootloader ESP-IDF v5.5.1 dan ukuran citra produksi 870.800 byte (sekitar 27,68\% dari slot 3 MiB); ini berbeda dari ukuran parameter model. Sumber: \ev{hasil/build_metadata.json}{build\_metadata.json} dan README.
+
+\section{Metode Pengujian}
+Pengujian dilakukan pada tiga tingkat: evaluasi model di komputer, pengukuran inferensi pada papan, dan integrasi papan dengan broker/platform. Prosedur serta indikator pengukuran dirangkum pada Tabel~\ref{tab:metode}.
+\begin{table}[!t]
+\caption{Rancangan pengujian}
+\label{tab:metode}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}p{.24\columnwidth}Y@{}}
+\toprule
+Uji & Prosedur dan indikator \\
+\midrule
+Data dan model & Verifikasi hash, split temporal dan dua eksekusi dengan seed yang sama; periksa skor CV/holdout. \\
+Kuantisasi (host) & Bandingkan skor maksimum dan label model f32 dengan simulasi int8/i16; ambang beda skor 0,05. \\
+Inferensi papan M4 & 100 vektor acuan, beda skor dan label terhadap Python; latensi 1.000 pengulangan, CPU 240 MHz dan cache panas. \\
+Replay dan MQTT & Periksa payload, ID sumber, ACK, health, LWT, dan nomor urut pesan; sesi kontinu I2. \\
+OTA dan ketahanan & Kampanye OTA T-OTA-01--07; uji hash, interupsi, duplikasi, self-test, watchdog, downgrade dan pemulihan Wi-Fi/reset. \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/ringkasan_m4.json}{ringkasan M4}, \ev{hasil/matriks_pengujian_5A.csv}{matriks pengujian}, \ev{kontrak/berita_acara_integrasi_08.md}{berita acara}.}
+\end{table}
+
+Pada host, metrik validasi luar dan holdout diekspor ke JSON/CSV. Pada papan, mode \texttt{uji-m4} menjalankan inferensi terhadap vektor yang ditanamkan dan mencatat skor serta label Python acuan. Setelah sepuluh inferensi pemanasan, 1.000 inferensi diukur dengan penghitung waktu di sekitar fungsi inferensi, bukan termasuk publish MQTT. Pengukuran waktu dari loop produksi dan komunikasi merupakan konteks yang berbeda. Data hasil M4 adalah bukti historis yang tersimpan di repositori; pengujian tidak dijalankan ulang untuk penyusunan laporan ini.
+
+Pengujian MQTT mengamati serial perangkat, listener EMQX, dan API platform 5C. Pada sesi kontinu, unik dihitung dari ID/nomor urut pesan pada boot yang sama. Pengujian OTA mencakup skenario terkontrol di papan dan kampanye melalui broker; bukti jenis uji lokal tidak disamakan dengan observasi kampanye ujung ke ujung. Waktu pengujian integrasi pada log dinyatakan dalam UTC; waktu lokal perangkat tidak menjadi acuan utama.
+
+\section{Hasil dan Pembahasan}
+\subsection{Validasi silang dan pemilihan model}
+Tabel~\ref{tab:fold} memperlihatkan hasil lingkar luar, dan Gbr.~\ref{fig:fold} menunjukkan variasi Macro-F1 serta balanced accuracy model utama antar-fold. Rerata Macro-F1 Regresi Logistik \FcvLog{} dengan SD 0,0989, sedangkan MLP memperoleh \FcvMlp{} dengan SD 0,1165. Sesuai kriteria yang ditetapkan, Regresi Logistik dipilih karena rerata validasi luarnya lebih tinggi sekitar 0,96 poin persentase. Selisih kecil dan sebaran antar-fold tidak menjadi bukti bahwa Regresi Logistik unggul secara statistik pada setiap kondisi. C akhir 10 dan $\alpha$ MLP akhir 1 dipilih berdasarkan validasi dalam B1--B7. Dua keluaran pelatihan yang tersimpan memiliki metrik CV dan holdout identik, berdasarkan perbandingan \ev{hasil/metrik_P2.json}{metrik\_P2.json} dan \ev{hasil/metrik_P2_jalan2.json}{metrik\_P2\_jalan2.json}.
+\begin{table}[!t]
+\caption{Skor validasi silang luar per batch}
+\label{tab:fold}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{LogReg} & \multicolumn{2}{c}{MLP}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Uji & F1 & BalAcc & F1 & BalAcc \\
+\midrule
+\RowsFold
+\bottomrule
+\end{tabular}
+\source{\ev{hasil/skor_per_lipatan.csv}{skor\_per\_lipatan.csv}. F1 = Macro-F1; BalAcc = balanced accuracy.}
+\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{gbr/skor_per_lipatan.pdf}
+\caption{Macro-F1 dan balanced accuracy Regresi Logistik per lipatan validasi luar. Sumbu skor dimulai dari 0,5. Sumber: \ev{hasil/skor_per_lipatan.csv}{skor per lipatan}; \texttt{skor\_per\_lipatan.dat} dan \texttt{.gp}.}
+\label{fig:fold}
 \end{figure}
 
-Tabel~\ref{tbl:fisik} merangkum hasil pengujian fisik ujung ke ujung M5--M6 serta integrasi pada papan ESP32-S3 (\texttt{COM4}) bersama EMQX Cloud TLS~1.3 dan Azure Platform 5C.
+\subsection{Evaluasi holdout dan perubahan temporal}
+\begin{table}[!t]
+\caption{Perbandingan hasil validasi dan holdout kedua model}
+\label{tab:banding}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Yrr@{}}
+\toprule
+Metrik & LogReg & MLP \\
+\midrule
+\RowsBanding
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/metrik_P2.json}{metrik P2}.}
+\end{table}
+Hasil evaluasi B8--B10 memperlihatkan bahwa Regresi Logistik memperoleh Macro-F1 gabungan \FholdLog{} dan balanced accuracy 0,6407, sedangkan MLP memperoleh Macro-F1 \FholdMlp{} dan balanced accuracy 0,7042 (Tabel~\ref{tab:banding}). MLP lebih baik pada holdout, tetapi model deployment tetap mengikuti keputusan validasi luar. Pemilihan model secara retrospektif berdasarkan holdout akan mengubah fungsi holdout menjadi data seleksi.
+
+\begin{table}[!t]
+\caption{Macro-F1 holdout menurut jarak waktu dari B7}
+\label{tab:drift}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Batch & Jarak (bln) & $n$ & LogReg & MLP \\
+\midrule
+\RowsHoldout
+\bottomrule
+\end{tabular}
+\source{\ev{hasil/skor_jarak_batch.csv}{skor\_jarak\_batch.csv}.}
+\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{gbr/skor_jarak_batch.pdf}
+\caption{Macro-F1 terhadap jarak waktu dari B7: B8 (+1,5), B9 (+6), B10 (+15 bulan). Sumbu skor dipotong pada 0,5. Sumber: \ev{hasil/skor_jarak_batch.csv}{skor jarak batch}; \texttt{skor\_jarak\_batch.dat} dan \texttt{.gp}.}
+\label{fig:drift}
+\end{figure}
+Pada B8 Macro-F1 Regresi Logistik 0,8635, kemudian 0,6013 pada B9 dan 0,6084 pada B10 (Tabel~\ref{tab:drift}, Gbr.~\ref{fig:drift}). Angka tersebut mengikuti JSON dan CSV hasil langsung yang saling konsisten; angka lama pada baris T-MOD-02 dalam matriks rekap berbeda, sehingga tidak dipakai. Kinerja memburuk terhadap B8, tetapi penurunannya tidak monoton. B9 mencakup bulan 24 dan 30, sehingga jarak representatif menggunakan bulan 27 dikurangi bulan 21 (B7). B10 menyumbang 3.600 dari 4.364 instans; Macro-F1 gabungan dihitung dari seluruh prediksi, bukan rerata tiga F1 batch. Variasi komposisi kelas, konsentrasi, kondisi pengukuran dan jumlah sampel dapat ikut memengaruhi hasil. Temuan ini konsisten dengan degradasi generalisasi temporal akibat perubahan distribusi, tetapi tidak mengisolasi penuaan sensor sebagai satu-satunya penyebab.
+
+\begin{table}[!t]
+\caption{Metrik per kelas Regresi Logistik pada B8--B10}
+\label{tab:perkelas}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Gas & Presisi & Recall & F1 & $n$ \\
+\midrule
+\RowsPerkelas
+\midrule
+Makro/total & -- & 0,6407 & \FholdLog{} & \JumlahUji{} \\
+\bottomrule
+\end{tabular}
+\source{\ev{hasil/metrik_P2.json}{metrik P2}.}
+\end{table}
+\begin{table}[!t]
+\caption{Matriks kerancuan Regresi Logistik (B8--B10)}
+\label{tab:cm}
+\centering\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Aktual & Et & El & Am & Ad & As & To \\
+\midrule
+\RowsMatriks
+\bottomrule
+\end{tabular}
+\source{\ev{hasil/matriks_kerancuan.csv}{matriks\_kerancuan.csv}; baris aktual, kolom prediksi; diagonal tebal. Et = etanol, El = etilena, Am = amonia, Ad = asetaldehida, As = aseton, To = toluena.}
+\end{table}
+Analisis per kelas pada Tabel~\ref{tab:perkelas} dan \ref{tab:cm} menunjukkan etilena memiliki F1 tertinggi 0,8857. Amonia memiliki recall 0,3243: sebanyak 240 dari 740 pengukuran amonia dikenali benar, sedangkan 411 diprediksi etanol. Asetaldehida juga sering diprediksi etanol (334 dari 708). Hal ini menjelaskan presisi etanol yang relatif rendah (0,4198) meskipun recall-nya tinggi (0,8596). Kesalahan tersebut merupakan pola klasifikasi yang teramati; mekanisme kimia spesifik yang menyebabkan kesamaan pola tidak diuji dalam pekerjaan ini.
+
+\subsection{Dampak kuantisasi dan inferensi papan}
+\begin{table}[!t]
+\caption{Kesetaraan skor dan label terhadap Python f32}
+\label{tab:q}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Kondisi & $n$ & Beda skor maks. & Beda label \\
+\midrule
+\RowsKuantisasi
+\bottomrule
+\end{tabular}
+\source{\ev{hasil/kuantisasi_simulasi.json}{kuantisasi simulasi}, \ev{hasil/ringkasan_m4.json}{ringkasan M4}. Dev = B1--B7.}
+\end{table}
+Pada himpunan pengembangan B1--B7, simulasi int8 menghasilkan beda skor 0,06708837, melebihi ambang 0,05, sedangkan i16 menghasilkan 0,00016147. Pada holdout, int8 menghasilkan maksimum 0,10358012 dengan 38 label berbeda dari f32, sedangkan i16 menghasilkan 0,00066710 tanpa perbedaan label pada \JumlahUji{} data. Oleh karena itu, representasi i16 dipertahankan dengan ukuran parameter 2.608 byte (dibandingkan 1.840 byte untuk int8 menurut skrip ekspor), tetap di bawah anggaran. Kesetaraan label simulasi i16 memberikan Macro-F1 holdout yang sama dengan f32.
+
+Pengujian di papan pada 100 vektor menghasilkan perbedaan maksimum 0,0001588, dibanding ambang 0,05, serta \BedaPapan{}/100 perbedaan label terhadap Python. Namun hanya \CocokAsli{}/100 prediksi sesuai label gas asli. Ini membedakan kesetaraan komputasi dari akurasi klasifikasi. Sampel berjumlah 100 merupakan cuplikan acuan terpilih, tidak merepresentasikan evaluasi penuh 4.364 baris pada papan. Tabel~\ref{tab:q} memisahkan basis data dan lingkungan setiap pengujian.
+
+\begin{table}[!t]
+\caption{Ringkasan benchmark inferensi ESP32-S3}
+\label{tab:lat}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Yr@{}}
+\toprule
+Indikator & Nilai \\
+\midrule
+Pengulangan & 1.000 \\
+Minimum & 97 $\mu$s \\
+Median & 100 $\mu$s \\
+Rerata & 99,73 $\mu$s \\
+Persentil 95 & 100 $\mu$s \\
+Maksimum & 127 $\mu$s \\
+Anggaran p95 & 10 ms \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/ringkasan_m4.json}{ringkasan M4}, \ev{hasil/waktu_inferensi.csv}{waktu inferensi}.}
+\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{gbr/waktu_inferensi_cdf.pdf}
+\caption{CDF empiris latensi inferensi M4, 1.000 pengulangan, 240 MHz, cache panas. Sumbu $x$ diperbesar ke rentang 95--130 $\mu$s. Sumber: \ev{hasil/waktu_inferensi.csv}{waktu inferensi}; \texttt{waktu\_inferensi\_cdf.dat} dan \texttt{.gp}.}
+\label{fig:cdf}
+\end{figure}
+Menurut Tabel~\ref{tab:lat} dan Gbr.~\ref{fig:cdf}, nilai p95 100 $\mu$s (0,100 ms) berada di bawah anggaran 10 ms pada kondisi benchmark tersebut. Pengukuran ini mencakup standardisasi, dot-product, softmax dan pemilihan kelas di dalam fungsi inferensi. Nilai ini bukan latensi komunikasi end-to-end. Dalam loop operasional sesi I2, rentang latensi yang dilaporkan pesan adalah 231--421 $\mu$s, berbeda kondisi pengukuran dari benchmark M4. Perbedaan tersebut tidak membatalkan hasil benchmark, tetapi menunjukkan pentingnya menyatakan konteks pengukuran.
+
+
+
+\begin{table}[!t]
+\caption{Cuplikan pesan inferensi yang tercatat}
+\label{tab:payload}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Medan & Nilai \\
+\midrule
+device\_id & g08-b01 \\
+msg\_id & \texttt{g08-b01-07b08208-inf-000075} \\
+fw\_version & 0.2.0 \\
+mode / synthetic & replay / false \\
+label / label\_idx & etanol / 0 \\
+sumber\_cuplikan & \texttt{D2:batch10:baris02162} \\
+skor & [0,895842; 0,000014; 0,000315; 0,051078; 0,049198; 0,003553] \\
+latensi ($\mu$s) & 301 \\
+ts\_sync & false \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log}{log kampanye T-OTA-03/06}.}
+\end{table}
+
+\begin{table}[!t]
+\caption{Pengamatan kontinu I2 (20 Desember, UTC)}
+\label{tab:i2}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Yr@{}}
+\toprule
+Indikator & Nilai \\
+\midrule
+Durasi & \DurasiKontinu{} menit \\
+Inferensi unik & 1.662 \\
+Health unik & 55 \\
+Total unik listener & \PesanUnik{} \\
+Celah seq pada listener & 0 \\
+Delta accepted API 5C & 720 \\
+Delta rejected / duplicates API & 0 / 0 \\
+Selisih accepted API terhadap listener & $-997$ \\
+Heap bebas min--maks & 42.384 B \\
+RSSI min--maks & $-67$ / $-30$ dBm \\
+\bottomrule
+\end{tabularx}
+\source{\ev{hasil/ringkasan_I2_30mnt.json}{ringkasan I2}, \ev{hasil/uji_fisik_kontinu_I2_30mnt.log}{log kontinu I2}, \ev{kontrak/berita_acara_integrasi_08.md}{berita acara}.}
+\end{table}
 
 \begin{table*}[!t]
-\centering
-\footnotesize
-\caption{Ringkasan Hasil Pengujian Fisik M5--M6 dan Integrasi pada ESP32-S3 (\texttt{COM4})}
-\label{tbl:fisik}
-\begin{tabularx}{\textwidth}{@{}lXc@{}}
+\caption{Ringkasan skenario dan bukti pengujian OTA}
+\label{tab:ota}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{.10\textwidth}p{.19\textwidth}Y p{.23\textwidth}@{}}
 \toprule
-\textbf{Pengujian} & \textbf{Hasil Terukur \& Rujukan Berkas} & \textbf{Status} \\
+Kode & Kondisi & Observasi aktual & Bukti utama \\
 \midrule
-TLS 1.3 \& Health & CA DigiCert Global Root CA, \texttt{CONNACK OK}, RSSI nyata $-36/-32$~dBm, \path{reset_reason} nyata (\path{uji_fisik_tls_mqtt_pasca_audit.log}) & PASS \\
-\path{T-OTA-01, 07 / I3} & \path{0.1.0} Slot~A $\rightarrow$ \path{0.2.0} Slot~B (425/425 chunk, duplikat/OOO), \path{SELF_TEST} 3-butir $\rightarrow$ \path{CONFIRMED} (\path{uji_fisik_ota_T-OTA-01.log}) & PASS \\
-\path{T-OTA-02, 03, 06} & Hash salah ditolak (\path{hash_tidak_cocok}), putus unduhan batal aman, downgrade ditolak (\path{versi_turun}) (\path{ota_status_T-OTA-02.log}, \path{uji_fisik_ota_T-OTA-03_T-OTA-06.log}) & PASS \\
-\path{T-OTA-04 / I4} & \path{0.2.0} Slot~B $\rightarrow$ \path{0.3.0-failtest} Slot~A $\rightarrow$ \path{ROLLED_BACK} (\path{self_test_gagal}) $\rightarrow$ \path{0.2.0} Slot~B (\path{uji_fisik_ota_T-OTA-04_rollback.log}) & PASS \\
-\path{T-OTA-05} & \path{0.4.0-wdthang} macet saat \path{PendingVerify} $\rightarrow$ \path{TG1WDT_SYS_RST} (22~dtk) $\rightarrow$ \path{[OTA-WDT]} $\rightarrow$ \path{0.2.0} Slot~B (\path{uji_fisik_ota_T-OTA-05_watchdog.log}) & PASS \\
-\path{I2} (30,17 mnt) & 1.717/1.717 pesan unik (\path{seq 284..2000}), 0 hilang, heap 42.384~B konstan; menunggu ekspor DB 5C (\path{uji_fisik_kontinu_I2_30mnt.log}) & PARTIAL \\
-\path{I6} (ketahanan) & Reset paksa: 4,51~dtk online (+LWT); putus Wi-Fi: 18,25 + 4,07~dtk TLS/MQTT; broker SaaS EMQX (\path{uji_fisik_ketahanan_I6.log}) & PARTIAL \\
+T-OTA-01 & Firmware 0.1.0 A ke 0.2.0 B & 425/425 potongan unik; hash, reboot, self-test, CONFIRMED dan telemetri berlanjut. & \ev{hasil/uji_fisik_ota_T-OTA-01.log}{log fisik 01} \\
+T-OTA-02 & Hash citra salah & Log keadaan lokal VERIFYING $\to$ FAILED (\texttt{hash\_tidak\_cocok}) $\to$ IDLE; slot A tetap aktif. & \ev{hasil/ota_status_T-OTA-02.log}{status 02}, \ev{hasil/ringkasan_m5_m6.json}{ringkasan M5/M6} \\
+T-OTA-03 & Unduh dihentikan setelah chunk 0 dari 4 & Log lokal mencatat \texttt{unduh\_tidak\_lengkap}; pengujian broker/API menunjukkan perangkat kembali ke 0.2.0 B, IDLE dan telemetri. & \ev{hasil/ota_status_T-OTA-03.log}{status 03}, \ev{hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log}{log fisik 03/06} \\
+T-OTA-04 & Self-test citra 0.3.0 sengaja gagal & 424 potongan unik; ROLLED\_BACK dengan alasan \texttt{self\_test\_gagal}; kembali 0.2.0 B dan telemetri pulih. & \ev{hasil/uji_fisik_ota_T-OTA-04_rollback.log}{log fisik 04} \\
+T-OTA-05 & Watchdog hang saat PendingVerify & Reset watchdog sekitar 22 s; penjaga boot menandai invalid; serial dan API menunjukkan kembali 0.2.0 B serta online/IDLE. & \ev{hasil/uji_fisik_ota_T-OTA-05_watchdog.log}{log fisik 05}, serial/API \\
+T-OTA-06 & Tawaran versi lama 0.1.0 & OFFERED $\to$ FAILED (\texttt{versi\_turun}) $\to$ IDLE, tetap 0.2.0 B. & \ev{hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log}{log fisik 03/06} \\
+T-OTA-07 & Duplikat dan urutan potongan tidak berurutan & Duplikat seq 0 dan seq 2 sebelum 1 pada kampanye 01; hash citra lengkap cocok, 425 potongan unik. & \ev{hasil/uji_fisik_ota_T-OTA-01.log}{log fisik 01}, \ev{hasil/ota_status_T-OTA-07.log}{status 07} \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
-\section{Pengujian dan Bukti}
-Ringkasan status matriks pengujian Kelas 5A (Lampiran~C panduan; rincian per baris pada \path{hasil/matriks_pengujian_5A.csv} dan \path{hasil/matriks_integrasi_I1_I6.csv}):
-\begin{itemize}[leftmargin=*]
-  \item \textbf{T-DAT-01..03 (PASS):} \path{data/checksums.sha256}, \path{tools/uji_checksum.py} (uji \textit{fail-closed} 4 kasus), \path{data/kartu_data_D2.md}, \path{hasil/ringkasan_inspeksi_data.json}.
-  \item \textbf{T-VAL-01..04 (PASS):} \path{hasil/manifes_uji.json} (\textit{commit} \texttt{7cf1c10} $<$ \texttt{c6a66e8}), \path{tools/uji_praproses.py}, \path{hasil/metrik_P2.json} vs \path{hasil/metrik_P2_jalan2.json}.
-  \item \textbf{T-MOD-01..03 (PASS):} \path{hasil/skor_per_lipatan.csv}, \path{hasil/skor_jarak_batch.csv}, \path{hasil/kuantisasi_simulasi.json}.
-  \item \textbf{T-INF-01..03 (PASS, bukti papan historis):} \path{hasil/vektor_acuan.csv} (kolom \texttt{py\_i16\_*}), \path{hasil/uji_acuan_papan.csv} (0/100 beda label vs Python \texttt{f32}; 73/100 cocok label asli D2), \path{hasil/waktu_inferensi.csv}; mode \texttt{--features uji-m4} dipulihkan untuk pengulangan.
-  \item \textbf{T-RPL-01 (PASS):} \path{hasil/replay_hasil.csv} (\replayJumlahBaris{} baris, muatan maks \replayPayloadMaksB{}~byte $\le 4096$~byte) dan aliran kontinu ke Azure 5C.
-  \item \textbf{T-MQTT-01..06 (PASS):} \path{hasil/uji_fisik_tls_mqtt_pasca_audit.log} membuktikan TLS~1.3 + SNI + CA DigiCert Global Root CA, \texttt{CONNACK OK}, ACK ketat (\path{PUBACK}/\path{SUBACK}), RSSI dinamis nyata, \path{reset_reason} perangkat keras, \path{sumber_cuplikan} \path{D2:batchXX:barisYYYYY}, serta integrasi Azure Cosmos DB (5 Surat Mati \path{T-ING-01..05}, 3 duplikat \path{T-MQTT-04}, LWT \path{offline/will}) \cite{mqtt5_oasis}.
-  \item \textbf{T-OTA-01..07 (PASS, seluruh 7/7 fisik ujung ke ujung):} \path{hasil/uji_fisik_ota_T-OTA-01.log}, \path{hasil/uji_fisik_ota_T-OTA-04_rollback.log}, \path{hasil/uji_fisik_ota_T-OTA-05_watchdog.log}, \path{hasil/uji_fisik_ota_T-OTA-03_T-OTA-06.log}, \path{hasil/ota_status_T-OTA-02.log}, dan \path{kontrak/berita_acara_integrasi_08.md}.
-  \item \textbf{Kriteria Penerimaan A1--A8 (\path{hasil/ringkasan_penerimaan_A1_A8.md}):} \texttt{A1--A7} berstatus \textbf{PASS}; \texttt{A8} berstatus \textbf{N/A} (\texttt{replay-only}).
-  \item \textbf{Integrasi I1--I6 (\path{hasil/matriks_integrasi_I1_I6.csv}):} \texttt{I1}, \texttt{I3}, dan \texttt{I4} berstatus \textbf{PASS}; \texttt{I2} dan \texttt{I6} berstatus \textbf{PARTIAL}; \texttt{I5} (PDF otomatis 5C) berstatus \textbf{BLOCKED} (\textit{dependency} eksternal Kelas~5C Kelompok~9).
-  \item \textbf{T-LIV-01 (N/A --- TIDAK DIJALANKAN):} ruang lingkup \texttt{replay-only} tanpa sensor gas fisik dan ADC eksternal.
-\end{itemize}
+\subsection{Replay, telemetri, dan pengamatan integrasi}
+Pengujian replay lokal 100 cuplikan mencatat payload terbesar 531 byte terhadap batas 4.096 byte. Pada pengujian fisik pasca-audit tanggal 17 Desember, log serial mencatat boot ESP32-S3, handshake TLS 1.3, CONNACK, SUBACK dan PUBACK melalui EMQX serta data RSSI dan reset reason aktual. Tabel~\ref{tab:payload} menampilkan sebagian medan dari satu pesan inferensi yang benar-benar tercatat pada listener (17 Desember 2026, 14:31:37 UTC). Skor etanol tertinggi 0,895842 adalah keluaran model, bukan hasil pembacaan langsung konsentrasi gas. Pada integrasi I1, berita acara mencatat lima muatan tidak valid masuk antrean surat mati; pengujian tiga salinan ID pesan yang sama (T-MQTT-04) mencatat satu penerimaan sah dan dua tambahan duplikat di API 5C. Observasi ini mendukung kompatibilitas kontrak dan deduplikasi, bukan verifikasi jumlah baris seluruh sesi I2.
 
-\section{Keterbatasan dan Butir Belum Selesai}
-\begin{enumerate}[leftmargin=*]
-  \item \textbf{Mode \texttt{live} tidak dijalankan (A8 / T-LIV-01):} penugasan tidak menggunakan larik sensor gas maupun ADC eksternal. Seluruh hasil mode \texttt{replay} membuktikan kesetaraan inferensi model pada Dataset D2 di ESP32-S3, bukan akurasi pengenalan gas fisik di ruangan; tidak ada klaim dispensasi sepihak.
-  \item \textbf{Sinkronisasi waktu perangkat (\texttt{ts\_sync: false}):} papan ESP32-S3 tidak menjalankan klien SNTP; platform 5C memakai waktu terima server UTC (\texttt{effective\_ts}), dan verifikasi TLS~1.3 menggunakan \texttt{NoClock} (memverifikasi rantai CA, nama host SAN/CN, dan tanda tangan server, tanpa pengecekan tanggal kedaluwarsa sertifikat).
-  \item \textbf{[PERLU VERIFIKASI]:} (a) ekspor kueri baris permanen Azure Cosmos DB oleh Kelas~5C untuk sesi \texttt{I2} (\texttt{msg\_seq 284..2000}, 1.717 pesan unik 5A telah direkam penuh pada \path{hasil/uji_fisik_kontinu_I2_30mnt.log}); (b) skenario matikan/hidupkan broker pada \texttt{I6} tidak dapat dijalankan oleh 5A karena EMQX Cloud Serverless adalah layanan SaaS terkelola bersama; serta (c) verifikasi PDF otomatis periode I2--I4 dari Kelas~5C Kelompok~9 (\texttt{I5}, \textit{dependency} eksternal). Seluruh 27 butir uji Kelas~5A (\texttt{T-DAT/VAL/MOD/INF/MQTT/OTA/RPL}) telah berstatus \textbf{PASS} (1 butir \texttt{T-LIV-01} berstatus \texttt{N/A} \textit{replay-only}).
+Sesi integrasi I2 pada 20 Desember 2026 (17:28:50--17:59:00 UTC) berjalan selama \DurasiKontinu{} menit, menggunakan firmware 0.2.0 pada slot B. Listener EMQX mencatat \PesanUnik{} pesan unik dari satu boot ID, terdiri dari 1.662 inferensi dan 55 health dengan urutan 284--2000. Tidak terdapat celah nomor urut pada rentang yang teramati. Heap bebas tercatat konstan 42.384 byte; rentang RSSI $-67$ hingga $-30$ dBm. Jumlah reconnect dan gagal publish baru perangkat tidak meningkat dalam sesi; listener mencatat satu pemutusan normal setelah sesi selesai. Ukuran payload maksimum 542 byte.
+
+
+
+
+Penghitung accepted API 5C bertambah 720 (226 menjadi 946). Log kontinu mencatat penghitung sebelumnya 13.995 pada pukul 17:11 UTC; berita acara mengidentifikasi penghitung in-memory yang dapat berubah saat restart container Azure, sehingga selisih 997 pesan relatif terhadap listener tidak dapat digunakan untuk menyimpulkan jumlah data hilang maupun jumlah baris permanen di Cosmos DB. Tidak ada ekspor kueri baris permanen untuk rentang seq 284--2000 pada bukti yang digunakan. Oleh karena itu, kesimpulan jumlah pesan dibatasi pada observasi listener dan delta API (Tabel~\ref{tab:i2}). Paket QoS 1 tidak menjamin satu baris DB per publish tanpa deduplikasi aplikasi. Sistem melaporkan replay secara kontinu, bukan 1.662 data gas independen, sebab sumber 100 vektor diulang.
+
+\subsection{Hasil OTA dan pemulihan firmware}
+Tabel~\ref{tab:ota} merangkum skenario OTA dengan kondisi yang dipicu dan observasi aktual. Pada T-OTA-01, kampanye \texttt{ota-e2e-v020-prod2} mengirim citra 0.2.0 berukuran 870.400 byte dari slot A yang aktif menuju slot B. Listener mencatat 425 potongan unik dan 426 ack, termasuk duplikat seq 0 dan urutan seq 2 sebelum seq 1 (T-OTA-07). Setelah verifikasi, reboot dan self-test, perangkat melaporkan CONFIRMED dan melanjutkan telemetri pada versi 0.2.0.
+
+
+
+Pada T-OTA-04 citra 0.3.0-failtest diaktifkan ke A, lalu self-test inferensi sengaja dibuat gagal. Log broker mencatat ROLLED\_BACK dan serial memperlihatkan perangkat kembali ke slot B (0.2.0). Pada T-OTA-05, citra 0.4.0-wdthang berhenti memberi makan watchdog saat PendingVerify. Serial mencatat boot citra baru pukul 17:07:39 UTC, reset \texttt{TG1WDT\_SYS\_RST} pukul 17:08:01 UTC, pesan penjaga \texttt{[OTA-WDT]} dan boot ulang 0.2.0 B; pada 17:08:04 UTC jaringan terbentuk dan telemetri dimulai lagi. API 5C menunjukkan versi 0.2.0, slot B, IDLE dan online. Listener laptop berhenti menerima pesan pada 17:07:37 UTC dan tidak menangkap JSON ROLLED\_BACK pada kampanye tersebut. Bukti rollback watchdog karena itu bersumber dari serial serta hasil API, bukan penangkapan langsung paket tersebut.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{gbr/ota_timeline.pdf}
+\par\smallskip
+{\scriptsize
+\textcolor{navy}{\rule{2.3mm}{2.3mm}} IDLE/OFFERED/DOWNLOADING\quad
+\textcolor{violet}{\rule{2.3mm}{2.3mm}} VERIFY/READY/REBOOT\\
+\textcolor{umber}{\rule{2.3mm}{2.3mm}} SELF\_TEST\quad
+\textcolor{forest}{\rule{2.3mm}{2.3mm}} CONFIRMED\quad
+\textcolor{brick}{\rule{2.3mm}{2.3mm}} FAILED\quad
+\textcolor{tan}{\rule{2.3mm}{2.3mm}} ROLLED\_BACK}
+\caption{Urutan transisi dari log keadaan uji lokal T-OTA-01--07. Sumbu horizontal adalah indeks langkah, bukan detik atau durasi kampanye E2E. Sumber: \ev{dok/dat/ota_timeline.dat}{ota\_timeline.dat} dan \texttt{ota\_timeline.gp}.}
+\label{fig:timeline}
+\end{figure}
+Gbr.~\ref{fig:timeline} memperlihatkan urutan keadaan dari log lokal, bukan waktu pemulihan sesungguhnya. Uji hash memperlihatkan penolakan citra tidak sah sebelum aktivasi, sedangkan pengujian self-test dan watchdog memperlihatkan pemulihan setelah citra baru sempat diaktifkan. Hal tersebut menjelaskan fungsi dua slot serta penjaga boot dalam mempertahankan kemampuan perangkat kembali melayani inferensi.
+
+\subsection{Ketahanan komunikasi}
+Pada I6, reset paksa melalui RTS menyebabkan boot ID berubah dari 95652b3b menjadi 0b8764c9. Listener mencatat LWT dan perangkat pulih online dalam 4,51 detik, dengan telemetri pertama dalam 4,75 detik. Jeda antartelemetri 5,34 detik mencerminkan waktu layanan terputus; sekitar empat pesan 1 Hz berpotensi tertunda atau tidak dikirim selama reboot, bukan jumlah baris DB yang dibuktikan hilang. Uji cabut daya USB historis menunjukkan LWT pada platform 5C. Pada uji putus Wi-Fi, koneksi Wi-Fi kembali setelah 18,25 detik (termasuk waktu hotspot dimatikan pengguna), disusul TLS/MQTT 4,07 detik, total 22,32 detik. Stop/start proses broker tidak diuji karena EMQX Cloud Serverless dikelola sebagai layanan bersama. Data tersebut berasal dari \ev{hasil/uji_fisik_ketahanan_I6.log}{log ketahanan I6}.
+
+\subsection{Cakupan hasil Kelas 5A}
+Matriks pengujian mencatat 28 butir: 27 pengujian yang dijalankan dengan hasil sesuai kriteria tercatat dan satu pengujian live di luar ruang lingkup replay. Ringkasan penerimaan \ev{hasil/ringkasan_penerimaan_A1_A8.md}{A1--A8} memetakan bukti data, protokol temporal, metrik model, inferensi papan, latensi, MQTT dan OTA (A1--A7). Pada A8, hanya mode replay yang dijalankan; ketujuh skenario OTA terdokumentasi sesuai kondisi bukti pada Tabel~\ref{tab:ota}. Dengan demikian laporan ini menilai implementasi perangkat tepi, termasuk komunikasi dengan platform, pada skenario yang telah dilaksanakan.
+
+\subsection{Batas interpretasi hasil}
+Kinerja model terhadap sensor fisik di lingkungan baru tidak diukur karena seluruh pengujian inferensi menggunakan dataset historis D2. Pengaruh individual penuaan sensor tidak diisolasi. Riwayat inspeksi holdout pada seleksi kuantisasi terdahulu juga membatasi interpretasi independensi uji tersebut. Dari aspek integrasi, I2 membuktikan keberlangsungan telemetri pada listener, bukan jumlah akhir baris permanen Cosmos DB. Rekonsiliasi baris database dan laporan otomatis I5 merupakan artefak sisi 5C yang tidak tercakup dalam bukti sesi ini. Pengujian I6 mencakup reset perangkat dan gangguan Wi-Fi, bukan penghentian broker terkelola. Kesimpulan kinerja 5A karena itu didasarkan pada lingkup komputasi edge, replay, MQTT, dan OTA yang terukur.
+
+\section{Kesimpulan}
+Model P2 untuk klasifikasi enam gas dikembangkan dengan validasi silang bersarang arah maju pada B1--B7. Regresi Logistik dipilih berdasarkan rerata Macro-F1 validasi luar \FcvLog{}, sementara MLP memperoleh \FcvMlp{}. Pada holdout B8--B10, Macro-F1 gabungan Regresi Logistik adalah \FholdLog{} dan hasil antarperiode menunjukkan performa yang lebih rendah daripada B8. Model utama diterapkan sebagai bobot i16 melalui firmware Rust pada ESP32-S3 dengan \BedaPapan{}/100 perbedaan label terhadap Python, \CocokAsli{}/100 kesesuaian label asli, dan p95 \LatP{} $\mu$s pada pengujian inferensi lokal. Komunikasi MQTT menerbitkan data replay, health dan status OTA; listener mencatat \PesanUnik{} pesan unik dalam \DurasiKontinu{} menit. Pembaruan ke slot B, pemulihan setelah kegagalan self-test, serta penjaga boot saat watchdog juga terdokumentasi pada log pengujian. Kesimpulan ini berlaku bagi replay dataset D2 dan pengujian perangkat komputasi, bukan inferensi sensor gas live atau konfirmasi jumlah penyimpanan permanen cloud untuk seluruh sesi.
+
+\bibliographystyle{IEEEtran}
+\bibliography{referensi}
+
+\clearpage
+\onecolumn
+\section*{Pernyataan Integritas}
+\addcontentsline{toc}{section}{Pernyataan Integritas}
+\noindent Sesuai ketentuan Bagian~17.5 panduan penugasan \cite{panduan_iot}, kami anggota Kelompok~8 Kelas~5A menyatakan:
+\begin{enumerate}
+  \item \textbf{Pembagian kerja sebenarnya:} Pembagian pekerjaan yang sebenarnya di antara anggota Kelompok~8 Kelas~5A tercantum pada Tabel~\ref{tab:anggota} dan \ev{README.md}{README.md} repositori (Khusnul Khuluq Ahmada berfokus pada validasi data, pelatihan Python, kontrak, firmware Rust, MQTT/TLS, OTA, pengujian, dan integrasi; Galen Zahid Wajendra berfokus pada penyiapan data/lingkungan, TinyML, kebutuhan uji, dan laporan).
+  \item \textbf{Sumber angka kinerja:} Seluruh angka kinerja pada laporan ini berasal dari pengujian yang tercatat di direktori \texttt{hasil/} dan \ev{kontrak/berita_acara_integrasi_08.md}{berita\_acara\_integrasi\_08.md} pada repositori \cite{repo}, dengan berkas sumber dicantumkan pada setiap tabel, grafik, dan keterangan gambar. Baris lama pada \texttt{T-MOD-02} di matriks rekap telah dikoreksi agar konsisten dengan \texttt{hasil/skor\_jarak\_batch.csv} dan \texttt{hasil/metrik\_P2.json}.
+  \item \textbf{Pekerjaan yang belum selesai:}
+  \begin{itemize}
+    \item Mode \texttt{live} (\texttt{T-LIV-01} / \texttt{A8}) tidak dijalankan karena ruang lingkup proyek adalah \texttt{replay-only} tanpa sensor gas fisik dan ADC eksternal.
+    \item Rekonsiliasi ekspor kueri baris permanen Azure Cosmos DB untuk sesi kontinu \texttt{I2} (\texttt{seq 284--2000}) masih menunggu keluaran sisi Kelas~5C.
+    \item Skenario penghentian/hidupkan ulang proses broker pada \texttt{I6} tidak dapat dijalankan karena EMQX Cloud Serverless adalah layanan SaaS terkelola bersama.
+    \item Laporan PDF otomatis periode I2--I4 (\texttt{I5}) merupakan artefak sisi Kelas~5C Kelompok~9 yang belum tersedia pada bukti sesi ini.
+  \end{itemize}
+  \item \textbf{Pernyataan bertanda [PERLU VERIFIKASI]:}
+  \begin{itemize}
+    \item \textit{Jumlah baris tersimpan permanen sesi \texttt{I2} di Cosmos DB} --- penghitung API 5C bersifat \textit{in-memory} dan dapat berubah saat \textit{restart container} Azure, sehingga selisih 997 pesan terhadap listener tidak dapat diperlakukan sebagai kehilangan data maupun bukti jumlah baris DB tanpa ekspor kueri permanen 5C.
+    \item \textit{Keluaran paket JSON \texttt{ROLLED\_BACK} kampanye \texttt{T-OTA-05} pada broker} --- listener laptop berhenti menerima pesan pada pukul 17:07:37~UTC; bukti \textit{rollback watchdog} didukung oleh log serial (\texttt{TG1WDT\_SYS\_RST}, penjaga \texttt{[OTA-WDT]}) dan status akhir API 5C (\texttt{0.2.0}, Slot~B, \texttt{IDLE}, \texttt{online}).
+    \item \textit{Laporan PDF otomatis \texttt{I5} dan statistik non-sintetis cloud} --- bergantung pada penyerahan artefak sisi Kelas~5C Kelompok~9.
+  \end{itemize}
+  \item \textbf{Kredensial dan kunci privat:} Arsip penyerahan dan riwayat \textit{commit} repositori ini telah dipindai dan tidak memuat kata sandi Wi-Fi, kredensial MQTT, token API, berkas \texttt{.env}, maupun kunci privat. Apabila pada pengembangan awal pernah terdapat rahasia yang ter-\textit{commit}, rahasia tersebut wajib diganti/dirotasi sebelum penggunaan operasional.
 \end{enumerate}
 
-\section{Pernyataan Integritas}
-Kami anggota Kelompok 8 Kelas 5A menyatakan:
-\begin{enumerate}[leftmargin=*]
-  \item Pembagian kerja yang sebenarnya tercantum pada Tabel~\ref{tbl:anggota} dan \texttt{README.md}.
-  \item Seluruh angka kinerja pada laporan ini berasal dari pengujian aktual di direktori \texttt{hasil/} dan \texttt{berita\_acara\_integrasi\_08.md} serta dibangkitkan melalui \texttt{dok/nilai.tex}, dengan pembedaan jujur antara bukti papan historis, simulasi \textit{host}, hasil kompilasi, dan uji ujung ke ujung.
-  \item Keterbatasan ruang lingkup \texttt{replay-only} serta seluruh butir \texttt{PARTIAL} dan \texttt{BLOCKED} telah dicantumkan jujur pada Bagian~V, Bagian~VI, dan \path{FINAL_AUDIT_5A.md}.
-  \item Pernyataan bertanda \textbf{[PERLU VERIFIKASI]} beserta alasannya tercantum pada Bagian~VI.
-  \item Arsip dan riwayat \textit{commit} repositori ini tidak memuat kredensial, token, maupun kunci privat.
-\end{enumerate}
-
-\vspace{0.3cm}
+\vspace{1.6cm}
 \noindent
-\begin{tabularx}{\columnwidth}{@{}XX@{}}
-Surabaya & \\[0.85cm]
+\begin{tabularx}{\textwidth}{@{}XX@{}}
+Surabaya & \\[1.6cm]
 \underline{\textbf{Khusnul Khuluq Ahmada}} & \underline{\textbf{Galen Zahid Wajendra}} \\
 NRP 2042241001 & NRP 2042241044 \\
 \end{tabularx}
-
-\footnotesize
-\bibliographystyle{IEEEtran}
-\bibliography{referensi}
 
 \end{document}
