@@ -311,30 +311,32 @@ bx/.style={draw=black!75,rounded corners=1.2pt,minimum height=9mm,text width=22m
 \end{figure}
 \begin{figure*}[!t]
 \centering
-\begin{tikzpicture}[font=\sffamily\scriptsize,node distance=5mm and 8mm,
-st/.style={draw=black!75,rounded corners=1.4pt,fill=white,align=center,minimum height=7.7mm,minimum width=23mm,inner sep=3pt},
+\resizebox{0.90\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize,node distance=6mm and 14mm,
+st/.style={draw=black!75,rounded corners=1.4pt,fill=white,align=center,minimum height=8mm,minimum width=23mm,inner sep=3.5pt},
 ar/.style={-{Stealth[length=1.8mm]},line width=.65pt},
-lab/.style={font=\sffamily\scriptsize,fill=white,inner sep=1pt}]
+lab/.style={font=\sffamily\scriptsize,fill=white,inner sep=1.5pt,align=center}]
 \node[st] (a) {IDLE};
 \node[st,right=of a] (b) {OFFERED};
 \node[st,right=of b] (c) {DOWNLOADING};
 \node[st,right=of c] (d) {VERIFYING};
 \node[st,right=of d] (e) {READY\_TO\_BOOT};
-\node[st,below=10mm of e] (f) {REBOOTING};
+\node[st,below=12mm of e] (f) {REBOOTING};
 \node[st,left=of f] (g) {SELF\_TEST};
 \node[st,left=of g,fill=forest!10] (h) {CONFIRMED};
-\node[st,below=10mm of b,fill=brick!8] (j) {FAILED};
-\node[st,below=of g,fill=tan!12] (k) {ROLLED\_BACK};
+\node[st,below=12mm of b,fill=brick!8] (j) {FAILED};
+\node[st,below=7mm of g,fill=tan!12] (k) {ROLLED\_BACK};
 \draw[ar](a)--(b);\draw[ar](b)--(c);\draw[ar](c)--(d);\draw[ar](d)--(e);\draw[ar](e)--(f);\draw[ar](f)--(g);
-\draw[ar](g)--node[lab,above]{self-test sesuai}(h);
+\draw[ar](g)--node[lab,above=2pt]{self-test\\sesuai}(h);
 \draw[ar](b)--(j);
-\draw[ar](c.south)--++(0,-2mm)-|node[lab,pos=.3,above]{unduhan}(j.north east);
-\draw[ar](d.south)--++(0,-4mm)-|node[lab,pos=.27,above]{hash}(j.east);
-\draw[ar](g)--node[lab,right]{gagal}(k);
+\draw[ar](c.south)--++(0,-3.5mm)-|node[lab,pos=.22,above=1pt]{unduhan}([yshift=1.5mm]j.east);
+\draw[ar](d.south)--++(0,-7.5mm)-|node[lab,pos=.22,above=1pt]{hash}([yshift=-1.5mm]j.east);
+\draw[ar](g)--node[lab,right=2pt]{gagal}(k);
 \draw[ar](j.west)-|(a.south);
-\draw[ar](h.south)--++(0,-4mm)-|([xshift=3mm]a.south);
-\draw[ar](k.south)--++(0,-3.5mm)-|node[lab,pos=.25,below]{slot lama}([xshift=-3mm]a.south);
-\end{tikzpicture}
+\draw[ar](h.south)--++(0,-4mm)-|([xshift=3.5mm]a.south);
+\draw[ar](k.south)--++(0,-4mm)-|node[lab,pos=.22,below=1pt]{slot lama}([xshift=-3.5mm]a.south);
+\end{tikzpicture}%
+}
 \caption{Mesin keadaan konseptual klien OTA A/B. Kegagalan sebelum aktivasi tidak mengganti slot aktif; kegagalan verifikasi setelah boot memicu pemulihan. Sumber: \ev{firmware/src/ota.rs}{ota.rs}, \ev{kontrak/kontrak_ota_v1.0.md}{kontrak OTA}.}
 \label{fig:fsm}
 \end{figure*}
