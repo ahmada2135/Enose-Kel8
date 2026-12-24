@@ -92,10 +92,10 @@ BERKAS_WAJIB_5A = [
     "hasil/matriks_integrasi_I1_I6.csv",
     "hasil/ringkasan_penerimaan_A1_A8.md",
     "hasil/lingkungan.txt",
-    "dok/laporan.tex",
-    "dok/laporan.pdf",
-    "dok/nilai.tex",
-    "dok/referensi.bib",
+    "laporan_5A/laporan.tex",
+    "laporan_5A/laporan.pdf",
+    "laporan_5A/nilai.tex",
+    "laporan_5A/referensi.bib",
     "kontrak/kontrak_mqtt_v1.0.md",
     "kontrak/kontrak_ota_v1.0.md",
     "kontrak/berita_acara_integrasi_08.md",
@@ -114,9 +114,11 @@ def kumpulkan_berkas() -> list[Path]:
             continue
         if path.suffix.lower() in EKSTENSI_DILARANG:
             continue
-        if rel.parts[0] == "dok" and path.suffix.lower() in {
-            ".aux", ".bbl", ".blg", ".log", ".out", ".toc", ".lof", ".lot", ".fls", ".fdb_latexmk"
+        if rel.parts[0] in {"laporan_5A", "Laporan Final"} and path.suffix.lower() in {
+            ".aux", ".bbl", ".blg", ".log", ".out", ".toc", ".lof", ".lot", ".fls", ".fdb_latexmk", ".gz"
         }:
+            continue
+        if rel.parts[0] == "Laporan Final" and len(rel.parts) > 1 and rel.parts[1] in {"5A", "5C"}:
             continue
         hasil.append(path)
     return hasil
@@ -182,7 +184,7 @@ def cek_kelengkapan() -> tuple[list[str], list[str], dict[str, Counter]]:
 
     for nama in ["skor_per_lipatan", "skor_jarak_batch", "waktu_inferensi_cdf", "ota_timeline"]:
         for sub, ext in [("gnuplot", ".gp"), ("dat", ".dat"), ("gbr", ".pdf")]:
-            p = ROOT / "dok" / sub / f"{nama}{ext}"
+            p = ROOT / "laporan_5A" / sub / f"{nama}{ext}"
             if not p.exists() or p.stat().st_size == 0:
                 hilang.append(str(p.relative_to(ROOT)))
 

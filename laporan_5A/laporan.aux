@@ -1,0 +1,114 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{vergara2012drift,rodriguezlujan2014calibration}
+\citation{uci_d2_drift}
+\citation{panduan_iot}
+\citation{repo}
+\citation{repo}
+\citation{repo}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Pendahuluan}{1}{section.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Pembagian kerja aktual anggota 5A}}{1}{table.1}\protected@file@percent }
+\newlabel{tab:anggota}{{I}{1}{Pembagian kerja aktual anggota 5A}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Arsitektur dan Rancangan Sistem}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Pembagian tanggung jawab}{1}{subsection.2.1}\protected@file@percent }
+\citation{esphal_docs}
+\citation{espdevkit}
+\citation{espdevkit}
+\citation{esp32s3_datasheet}
+\citation{uci_d2_drift}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Arsitektur sistem sisi tepi, broker, dan platform. Data inferensi berasal dari replay D2; jalur balik OTA berasal dari server 5C. Skema berdasarkan kontrak MQTT/OTA dan firmware pada repositori \cite  {repo}.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{2}{Arsitektur sistem sisi tepi, broker, dan platform. Data inferensi berasal dari replay D2; jalur balik OTA berasal dari server 5C. Skema berdasarkan kontrak MQTT/OTA dan firmware pada repositori \cite {repo}}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Ilustrasi referensi resmi keluarga ESP32-S3-DevKitC-1 v1.1 dengan modul ESP32-S3-WROOM-1. Sumber: Espressif Systems, \textit  {User Guide} \cite  {espdevkit}.}}{2}{figure.2}\protected@file@percent }
+\newlabel{fig:espdevkit}{{2}{2}{Ilustrasi referensi resmi keluarga ESP32-S3-DevKitC-1 v1.1 dengan modul ESP32-S3-WROOM-1. Sumber: Espressif Systems, \textit {User Guide} \cite {espdevkit}}{figure.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Perangkat dan aliran data}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}Data dan Metode Klasifikasi P2}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Karakteristik dan verifikasi dataset}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Konfigurasi perangkat dan lingkungan}}{2}{table.2}\protected@file@percent }
+\newlabel{tab:device}{{II}{2}{Konfigurasi perangkat dan lingkungan}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Pembagian temporal}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Distribusi kelas dan rentang konsentrasi D2}}{3}{table.3}\protected@file@percent }
+\newlabel{tab:kelas}{{III}{3}{Distribusi kelas dan rentang konsentrasi D2}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Pembagian dataset menurut batch dan periode}}{3}{table.4}\protected@file@percent }
+\newlabel{tab:batch}{{IV}{3}{Pembagian dataset menurut batch dan periode}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Validasi dan prapemrosesan}{3}{subsection.3.3}\protected@file@percent }
+\newlabel{eq:std}{{1}{3}{Validasi dan prapemrosesan}{equation.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Skema validasi bersarang arah maju. Lingkar dalam melakukan tuning hanya pada blok L masing-masing fold. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/src/latih.py}{\texttt  {latih.py}} dan manifes uji.}}{3}{figure.3}\protected@file@percent }
+\newlabel{fig:cv}{{3}{3}{Skema validasi bersarang arah maju. Lingkar dalam melakukan tuning hanya pada blok L masing-masing fold. Sumber: \ev {src/latih.py}{latih.py} dan manifes uji}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Model dan metrik evaluasi}{3}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Implementasi TinyML dan Firmware}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Ekspor dan kuantisasi}{3}{subsection.4.1}\protected@file@percent }
+\citation{mqtt311}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Alur prosedur pemodelan dan deployment yang telah dikoreksi: pemilihan skema kuantisasi pada data pengembangan sebelum evaluasi holdout dalam skrip ekspor. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/src/latih.py}{\texttt  {latih.py}}, \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/tools/ekspor_bobot.py}{\texttt  {ekspor\_bobot.py}}.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:flow}{{4}{4}{Alur prosedur pemodelan dan deployment yang telah dikoreksi: pemilihan skema kuantisasi pada data pengembangan sebelum evaluasi holdout dalam skrip ekspor. Sumber: \ev {src/latih.py}{latih.py}, \ev {tools/ekspor_bobot.py}{ekspor\_bobot.py}}{figure.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Akuisisi replay dan modul firmware}{4}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Komunikasi MQTT}{4}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Alur inferensi pada ESP32-S3. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/firmware/src/akuisisi.rs}{\texttt  {akuisisi.rs}}, \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/firmware/src/inferensi.rs}{\texttt  {inferensi.rs}}, \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/firmware/src/jaringan.rs}{\texttt  {jaringan.rs}}.}}{4}{figure.5}\protected@file@percent }
+\newlabel{fig:inf}{{5}{4}{Alur inferensi pada ESP32-S3. Sumber: \ev {firmware/src/akuisisi.rs}{akuisisi.rs}, \ev {firmware/src/inferensi.rs}{inferensi.rs}, \ev {firmware/src/jaringan.rs}{jaringan.rs}}{figure.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Topik MQTT utama menurut kontrak v1.0}}{4}{table.5}\protected@file@percent }
+\newlabel{tab:topic}{{V}{4}{Topik MQTT utama menurut kontrak v1.0}{table.5}{}}
+\citation{espidf_partitions}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Partisi aplikasi A/B dan storage pada flash ESP32-S3. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/firmware/partisi.csv}{\texttt  {partisi.csv}}.}}{5}{figure.6}\protected@file@percent }
+\newlabel{fig:part}{{6}{5}{Partisi aplikasi A/B dan storage pada flash ESP32-S3. Sumber: \ev {firmware/partisi.csv}{partisi.csv}}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Pembaruan firmware OTA A/B}{5}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Metode Pengujian}{5}{section.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Rancangan pengujian}}{5}{table.6}\protected@file@percent }
+\newlabel{tab:metode}{{VI}{5}{Rancangan pengujian}{table.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Skor validasi silang luar per batch}}{5}{table.7}\protected@file@percent }
+\newlabel{tab:fold}{{VII}{5}{Skor validasi silang luar per batch}{table.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Hasil dan Pembahasan}{5}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Validasi silang dan pemilihan model}{5}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Evaluasi holdout dan perubahan temporal}{5}{subsection.6.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Mesin keadaan konseptual klien OTA A/B. Kegagalan sebelum aktivasi tidak mengganti slot aktif; kegagalan verifikasi setelah boot memicu pemulihan. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/firmware/src/ota.rs}{\texttt  {ota.rs}}, \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/kontrak/kontrak_ota_v1.0.md}{\texttt  {kontrak OTA}}.}}{6}{figure.7}\protected@file@percent }
+\newlabel{fig:fsm}{{7}{6}{Mesin keadaan konseptual klien OTA A/B. Kegagalan sebelum aktivasi tidak mengganti slot aktif; kegagalan verifikasi setelah boot memicu pemulihan. Sumber: \ev {firmware/src/ota.rs}{ota.rs}, \ev {kontrak/kontrak_ota_v1.0.md}{kontrak OTA}}{figure.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Macro-F1 dan balanced accuracy Regresi Logistik per lipatan validasi luar. Sumbu skor dimulai dari 0,5. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/hasil/skor_per_lipatan.csv}{\texttt  {skor per lipatan}}; \texttt  {skor\_per\_lipatan.dat} dan \texttt  {.gp}.}}{6}{figure.8}\protected@file@percent }
+\newlabel{fig:fold}{{8}{6}{Macro-F1 dan balanced accuracy Regresi Logistik per lipatan validasi luar. Sumbu skor dimulai dari 0,5. Sumber: \ev {hasil/skor_per_lipatan.csv}{skor per lipatan}; \texttt {skor\_per\_lipatan.dat} dan \texttt {.gp}}{figure.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Perbandingan hasil validasi dan holdout kedua model}}{6}{table.8}\protected@file@percent }
+\newlabel{tab:banding}{{VIII}{6}{Perbandingan hasil validasi dan holdout kedua model}{table.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Macro-F1 holdout menurut jarak waktu dari B7}}{6}{table.9}\protected@file@percent }
+\newlabel{tab:drift}{{IX}{6}{Macro-F1 holdout menurut jarak waktu dari B7}{table.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Macro-F1 terhadap jarak waktu dari B7: B8 (+1,5), B9 (+6), B10 (+15 bulan). Sumbu skor dipotong pada 0,5. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/hasil/skor_jarak_batch.csv}{\texttt  {skor jarak batch}}; \texttt  {skor\_jarak\_batch.dat} dan \texttt  {.gp}.}}{6}{figure.9}\protected@file@percent }
+\newlabel{fig:drift}{{9}{6}{Macro-F1 terhadap jarak waktu dari B7: B8 (+1,5), B9 (+6), B10 (+15 bulan). Sumbu skor dipotong pada 0,5. Sumber: \ev {hasil/skor_jarak_batch.csv}{skor jarak batch}; \texttt {skor\_jarak\_batch.dat} dan \texttt {.gp}}{figure.9}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Metrik per kelas Regresi Logistik pada B8--B10}}{7}{table.10}\protected@file@percent }
+\newlabel{tab:perkelas}{{X}{7}{Metrik per kelas Regresi Logistik pada B8--B10}{table.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Matriks kerancuan Regresi Logistik (B8--B10)}}{7}{table.11}\protected@file@percent }
+\newlabel{tab:cm}{{XI}{7}{Matriks kerancuan Regresi Logistik (B8--B10)}{table.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Kesetaraan skor dan label terhadap Python f32}}{7}{table.12}\protected@file@percent }
+\newlabel{tab:q}{{XII}{7}{Kesetaraan skor dan label terhadap Python f32}{table.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Dampak kuantisasi dan inferensi papan}{7}{subsection.6.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {XIII}{\ignorespaces Ringkasan benchmark inferensi ESP32-S3}}{7}{table.13}\protected@file@percent }
+\newlabel{tab:lat}{{XIII}{7}{Ringkasan benchmark inferensi ESP32-S3}{table.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces CDF empiris latensi inferensi M4, 1.000 pengulangan, 240 MHz, cache panas. Sumbu $x$ diperbesar ke rentang 95--130 $\mu $s. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/hasil/waktu_inferensi.csv}{\texttt  {waktu inferensi}}; \texttt  {waktu\_inferensi\_cdf.dat} dan \texttt  {.gp}.}}{7}{figure.10}\protected@file@percent }
+\newlabel{fig:cdf}{{10}{7}{CDF empiris latensi inferensi M4, 1.000 pengulangan, 240 MHz, cache panas. Sumbu $x$ diperbesar ke rentang 95--130 $\mu $s. Sumber: \ev {hasil/waktu_inferensi.csv}{waktu inferensi}; \texttt {waktu\_inferensi\_cdf.dat} dan \texttt {.gp}}{figure.10}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Cuplikan pesan inferensi yang tercatat}}{7}{table.14}\protected@file@percent }
+\newlabel{tab:payload}{{XIV}{7}{Cuplikan pesan inferensi yang tercatat}{table.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Replay, telemetri, dan pengamatan integrasi}{7}{subsection.6.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {XV}{\ignorespaces Pengamatan kontinu I2 (20 Desember, UTC)}}{8}{table.15}\protected@file@percent }
+\newlabel{tab:i2}{{XV}{8}{Pengamatan kontinu I2 (20 Desember, UTC)}{table.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}Hasil OTA dan pemulihan firmware}{8}{subsection.6.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Urutan transisi dari log keadaan uji lokal T-OTA-01--07. Sumbu horizontal adalah indeks langkah, bukan detik atau durasi kampanye E2E. Sumber: \href  {https://github.com/ahmada2135/Enose-Kel8/blob/7b1ebf2f02bd7e2c3373797d45969524d18b3f65/dok/dat/ota_timeline.dat}{\texttt  {ota\_timeline.dat}} dan \texttt  {ota\_timeline.gp}.}}{8}{figure.11}\protected@file@percent }
+\newlabel{fig:timeline}{{11}{8}{Urutan transisi dari log keadaan uji lokal T-OTA-01--07. Sumbu horizontal adalah indeks langkah, bukan detik atau durasi kampanye E2E. Sumber: \ev {dok/dat/ota_timeline.dat}{ota\_timeline.dat} dan \texttt {ota\_timeline.gp}}{figure.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-F}}Ketahanan komunikasi}{8}{subsection.6.6}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{referensi}
+\bibcite{vergara2012drift}{1}
+\bibcite{rodriguezlujan2014calibration}{2}
+\bibcite{uci_d2_drift}{3}
+\bibcite{panduan_iot}{4}
+\bibcite{repo}{5}
+\bibcite{esphal_docs}{6}
+\bibcite{espdevkit}{7}
+\bibcite{esp32s3_datasheet}{8}
+\bibcite{mqtt311}{9}
+\bibcite{espidf_partitions}{10}
+\@writefile{lot}{\contentsline {table}{\numberline {XVI}{\ignorespaces Ringkasan skenario dan bukti pengujian OTA}}{9}{table.16}\protected@file@percent }
+\newlabel{tab:ota}{{XVI}{9}{Ringkasan skenario dan bukti pengujian OTA}{table.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-G}}Cakupan hasil Kelas 5A}{9}{subsection.6.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-H}}Batas interpretasi hasil}{9}{subsection.6.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Kesimpulan}{9}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{REFERENSI}{9}{section*.1}\protected@file@percent }
+\citation{panduan_iot}
+\citation{repo}
+\@writefile{toc}{\contentsline {section}{Pernyataan Integritas}{10}{section*.2}\protected@file@percent }
+\gdef \@abspage@last{10}
